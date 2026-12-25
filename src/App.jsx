@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Card3D from './components/Card/Card3D';
 import ControlPanel from './components/Editor/ControlPanel';
-import { toPng } from 'html-to-image';
 import CardFace from './components/Card/CardFace'; // 导出用卡面
-import { CARD_TEMPLATE, DEFAULT_FRAMING, normalizeFraming } from './config/template';
+import {
+  CARD_SCHEMA_VERSION,
+  CARD_TEMPLATE,
+  DEFAULT_FRAMING,
+  createCardId,
+  normalizeFraming,
+} from './config/template';
+import { exportCardGif, exportCardPng } from './services/exportService';
 
 /**
  * App 组件
@@ -16,6 +22,8 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const [cardData, setCardData] = useState({
+    cardId: createCardId(),
+    schemaVersion: CARD_SCHEMA_VERSION,
     name: '闪光猫',
     power: 100,
     type: 'Normal',
@@ -52,34 +60,33 @@ function App() {
   });
   const [cardY, setCardY] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+
+  const updateCardData = (updater) => {
+    setCardData(prev => (typeof updater === 'function' ? updater(prev) : updater));
+    setIsDirty(true);
+  };
 
   const updateFraming = (patch) => {
     setCardData(prev => ({
       ...prev,
       framing: normalizeFraming({ ...normalizeFraming(prev.framing, prev.imagePos), ...patch }),
     }));
+    setIsDirty(true);
   };
 
   const exportCard = async () => {
     if (cardRef.current === null) {
-      return;
+      throw new Error('导出容器不可用，请刷新页面后重试。');
     }
+    return exportCardPng(cardRef.current, cardData);
+  };
 
-    try {
-      const dataUrl = await toPng(cardRef.current, {
-        cacheBust: true,
-        pixelRatio: CARD_TEMPLATE.exportPixelRatio,
-        backgroundColor: 'transparent',
-      });
-
-      const link = document.createElement('a');
-      link.download = `${cardData.name || '卡牌'}.png`;
-      link.href = dataUrl;
-      link.click();
-    } catch (err) {
-      console.error('导出 PNG 失败：', err);
-      alert('导出失败，请稍后重试。');
+  const exportGif = async (onProgress) => {
+    if (cardRef.current === null) {
+      throw new Error('导出容器不可用，请刷新页面后重试。');
     }
+    return exportCardGif({ node: cardRef.current, project: cardData, onProgress });
   };
 
   const exportStyle = {
@@ -212,7 +219,9 @@ function App() {
         <div style={{ minWidth: '350px' }}>
           <ControlPanel
             data={cardData}
-            setData={setCardData}
+            setData={updateCardData}
+            isDirty={isDirty}
+            onMarkClean={() => setIsDirty(false)}
             onFramingChange={updateFraming}
             isFlipped={isFlipped}
             setIsFlipped={setIsFlipped}
@@ -223,6 +232,7 @@ function App() {
             isAnimating={isAnimating}
             setIsAnimating={setIsAnimating}
             exportCard={exportCard}
+            exportGif={exportGif}
           />
         </div>
       </div>

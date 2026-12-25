@@ -25,18 +25,25 @@ import {
 import {
     ART_ACCEPT,
     DEFAULT_FRAMING,
+    GIF_EXPORT_CONFIG,
     MAX_ART_FILE_BYTES,
     MAX_ART_FILE_MB,
     getImageMeta,
     migrateCardData,
     normalizeFraming,
+    sanitizeFileName,
 } from '../../config/template';
 
-export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setCardY, exportCard }) {
+export default function ControlPanel({ data, setData, isDirty = false, onMarkClean, zoom, setZoom, cardY, setCardY, exportCard, exportGif }) {
 
     const [activeStickerId, setActiveStickerId] = React.useState(null);
     const [imageError, setImageError] = React.useState('');
     const [imageLoading, setImageLoading] = React.useState(false);
+    const [pngExporting, setPngExporting] = React.useState(false);
+    const [gifExporting, setGifExporting] = React.useState(false);
+    const [exportProgress, setExportProgress] = React.useState(null);
+    const [exportMessage, setExportMessage] = React.useState('');
+    const [exportError, setExportError] = React.useState('');
 
     const framing = normalizeFraming(data.framing, data.imagePos);
     const imageMeta = getImageMeta(data);
@@ -234,10 +241,14 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
         const href = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = href;
-        link.download = `${data.name || "卡牌工程"}.json`;
+        link.download = `${sanitizeFileName(data.name, "卡牌工程")}.json`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(href), 4000);
+        onMarkClean?.();
+        setExportError('');
+        setExportMessage('已保存工程 JSON。');
     };
 
     const handleImportFile = (event) => {
@@ -250,6 +261,9 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
                     if (importedData && typeof importedData === 'object') {
                         setData(prev => migrateCardData(importedData, prev));
                         setActiveStickerId(null);
+                        onMarkClean?.();
+                        setExportError('');
+                        setExportMessage('已载入工程 JSON。');
                     }
                 } catch (error) {
                     console.error("解析 JSON 失败：", error);
@@ -261,6 +275,50 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
         event.target.value = null; // 允许重复选择同一文件
     };
 
+    // ==============================
+    // PNG / GIF 导出
+    // ==============================
+    const exportBusy = pngExporting || gifExporting;
+
+    const handleExportPng = async () => {
+        if (exportBusy || !exportCard) return;
+        setPngExporting(true);
+        setExportError('');
+        setExportMessage('');
+        try {
+            const result = await exportCard();
+            setExportMessage(`已导出 PNG：${result.fileName}（${result.width}×${result.height}）`);
+        } catch (error) {
+            console.error('导出 PNG 失败：', error);
+            setExportError(error?.message || '导出 PNG 失败，请稍后重试。');
+        } finally {
+            setPngExporting(false);
+        }
+    };
+
+    const handleExportGif = async () => {
+        if (exportBusy || !exportGif) return;
+        setGifExporting(true);
+        setExportError('');
+        setExportMessage('');
+        setExportProgress({ percent: 0, message: '正在准备导出 GIF…' });
+        try {
+            const result = await exportGif((progress) => {
+                setExportProgress({ percent: progress?.percent || 0, message: progress?.message || '正在导出 GIF…' });
+            });
+            const messages = [`已导出 GIF：${result.fileName}（${result.width}×${result.height}，${result.exportedFrames} 帧，${(result.bytes / 1024 / 1024).toFixed(2)} MB）`];
+            if (!result.isAnimatedGif) messages.push('当前立绘不是 GIF，已按单帧导出。');
+            if (result.sampled) messages.push(`源 GIF 共 ${result.sourceFrames} 帧，已均匀采样为 ${result.exportedFrames} 帧（保留完整循环时长）。`);
+            setExportMessage(messages.join(' '));
+        } catch (error) {
+            console.error('导出 GIF 失败：', error);
+            setExportError(error?.message || '导出 GIF 失败，请稍后重试。');
+        } finally {
+            setGifExporting(false);
+            setExportProgress(null);
+        }
+    };
+
     // 样式
     const sectionStyle = { marginBottom: '10px', border: '1px solid #444', borderRadius: '6px', overflow: 'hidden', background: '#222' };
     const summaryStyle = { padding: '10px', background: '#333', cursor: 'pointer', fontWeight: 'bold', userSelect: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
@@ -269,7 +327,16 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
 
     return (
         <div style={{ padding: '16px', color: 'white', display: 'flex', flexDirection: 'column', gap: '12px', boxSizing: 'border-box', width: '100%' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', borderBottom: '1px solid #444', paddingBottom: '8px' }}>卡牌工坊 · 编辑器</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', borderBottom: '1px solid #444', paddingBottom: '8px' }}>
+                <h2 style={{ margin: 0, fontSize: '1.2rem' }}>卡牌工坊 · 编辑器</h2>
+                <span
+                    role="status"
+                    aria-live="polite"
+                    style={{ fontSize: '0.75em', color: isDirty ? '#ffcc66' : '#9ad0a0', whiteSpace: 'nowrap' }}
+                >
+                    {isDirty ? '● 有未保存更改' : '未修改'}
+                </span>
+            </div>
 
             {/* 操作按钮 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -278,7 +345,46 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
                     <button onClick={() => fileInputRef.current?.click()} style={{ ...btnStyle, background: '#17a2b8' }}>📂 加载工程 JSON</button>
                     <input type="file" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImportFile} accept=".json" />
                 </div>
-                <button onClick={exportCard} style={{ ...btnStyle, gridColumn: 'span 2', background: 'linear-gradient(135deg, #6e8efb, #a777e3)', padding: '12px', fontSize: '1rem', fontWeight: 'bold' }}>📥 导出 PNG</button>
+                <button
+                    onClick={handleExportPng}
+                    disabled={exportBusy}
+                    style={{ ...btnStyle, background: 'linear-gradient(135deg, #6e8efb, #a777e3)', padding: '10px 8px', fontWeight: 'bold', opacity: exportBusy ? 0.65 : 1 }}
+                >
+                    {pngExporting ? '正在导出 PNG…' : '📥 导出 PNG'}
+                </button>
+                <button
+                    onClick={handleExportGif}
+                    disabled={exportBusy}
+                    style={{ ...btnStyle, background: 'linear-gradient(135deg, #f7971e, #ffd200)', color: '#222', padding: '10px 8px', fontWeight: 'bold', opacity: exportBusy ? 0.65 : 1 }}
+                >
+                    {gifExporting ? '正在导出 GIF…' : '🎞️ 导出 GIF'}
+                </button>
+                {(pngExporting || gifExporting) && (
+                    <div style={{ gridColumn: 'span 2', background: '#2a2a2a', border: '1px solid #444', borderRadius: '4px', padding: '8px' }} role="status" aria-live="polite">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8em', marginBottom: '4px', gap: '8px' }}>
+                            <span>{pngExporting ? '正在导出 PNG…' : (exportProgress?.message || '正在导出 GIF…')}</span>
+                            {gifExporting && <span>{Math.round(exportProgress?.percent || 0)}%</span>}
+                        </div>
+                        {gifExporting && (
+                            <div style={{ height: '6px', background: '#1a1a1a', borderRadius: '3px', overflow: 'hidden' }}>
+                                <div style={{ width: `${Math.min(100, Math.max(0, exportProgress?.percent || 0))}%`, height: '100%', background: 'linear-gradient(90deg, #f7971e, #ffd200)', transition: 'width 0.2s ease' }} />
+                            </div>
+                        )}
+                    </div>
+                )}
+                <p style={{ gridColumn: 'span 2', margin: 0, fontSize: '0.76em', color: '#999', lineHeight: 1.5 }}>
+                    PNG：{1200}×{1800}；GIF：{GIF_EXPORT_CONFIG.width}×{GIF_EXPORT_CONFIG.height}，最多 {GIF_EXPORT_CONFIG.maxFrames} 帧（超出时均匀采样并保留完整循环时长）。
+                </p>
+                {exportMessage && (
+                    <div role="status" style={{ gridColumn: 'span 2', fontSize: '0.8em', color: '#9ad0a0', lineHeight: 1.5 }}>
+                        {exportMessage}
+                    </div>
+                )}
+                {exportError && (
+                    <div role="alert" style={{ gridColumn: 'span 2', fontSize: '0.8em', color: '#ff8a8a', lineHeight: 1.5 }}>
+                        {exportError}
+                    </div>
+                )}
             </div>
 
             {/* 视图设置 */}
