@@ -1,6 +1,6 @@
 # 卡牌工坊 2.0（应用工程）
 
-本目录是基于 [GaMKingAom/Holo-Card-Editor](https://github.com/GaMKingAom/Holo-Card-Editor) 克隆快照增量改造的简体中文版工程，当前处于阶段 4（收藏库、展览与备份恢复）完成、M4 待确认放行。项目总体计划、决策与验收文档位于上一级工作区根目录（见 [项目开发计划](../docs/00-项目总览/项目开发计划.md)）。
+本目录是基于 [GaMKingAom/Holo-Card-Editor](https://github.com/GaMKingAom/Holo-Card-Editor) 克隆快照增量改造的简体中文版工程，当前处于阶段 5（联调、验收与交付）完成、首版发布包已生成（M5 待确认放行）。项目总体计划、决策与验收文档位于上一级工作区根目录（见 [项目开发计划](../docs/00-项目总览/项目开发计划.md)）。
 
 ## 上游基线与许可
 
@@ -37,13 +37,19 @@
 
 ### 阶段 4：收藏库、展览与备份恢复
 
-- **收藏库存储（DEC-011）**：`src/services/collectionStorage.js` 使用 IndexedDB 数据库 `card-workshop`（v1），含 `assets`（`assetId` 主键）、`items`（`id` 主键，`updatedAt` / `createdAt` 索引）、`meta` 三个对象仓库；写入走单事务，配额 / 不可用等错误映射为中文提示；删除记录时自动清理不再被引用的素材。
+- **收藏库存储（DEC-014）**：`src/services/collectionStorage.js` 使用 IndexedDB 数据库 `card-workshop`（v1），含 `assets`（`assetId` 主键）、`items`（`id` 主键，`updatedAt` / `createdAt` 索引）、`meta` 三个对象仓库；写入走单事务，配额 / 不可用等错误映射为中文提示；删除记录时自动清理不再被引用的素材。
 - **加入 / 更新收藏**：编辑器面板新增「⭐ 加入收藏」（已存在则显示「⭐ 更新收藏」）；`exportService.createCollectionPayloadFromProject` 生成 / 更新工程快照、Asset、封面 PNG（600×900）与缩略图 PNG（240×360）后写入 IndexedDB；成功后提示并清除未保存标记。
 - **收藏库视图**：顶栏导航「制作卡牌 / 收藏库 N / ＋ 新建卡牌」；收藏库为 2:3 静态封面卡墙（GIF 卡带 GIF 角标），显示更新时间、本地存储估算、空库引导，支持移除单卡、清空收藏库，均经确认弹窗二次确认。
 - **单卡展览**：点击封面或「查看」进入展览视图，用 `Card3D` hydration 后的工程重现 GIF 动图 / 全息 / 3D 倾斜与翻面；右侧信息栏显示序号、标题、GIF / 尺寸徽标、描述与更新时间，支持「上一张 / 下一张」（首尾禁用）与键盘方向键切换。
 - **再次编辑三分支**：展览或卡墙进入编辑后，面板固定显示「💾 更新原卡 / 📄 另存为新卡 / 取消编辑（原收藏保持不变）」。更新原卡保留 `id`、`cardId`、`createdAt` 并刷新 `updatedAt`；另存为新卡生成新 `cardId` 与新记录、原记录不变；取消编辑或带未保存更改离开（顶栏导航 / 新建卡牌）均经确认弹窗且不改动原收藏。
-- **整库备份与恢复（DEC-013）**：`src/services/backupService.js` 基于 `fflate` 生成单文件 ZIP（`manifest.json` + `assets/` + `items/` + `covers/` + `thumbnails/`，manifest 记录格式版本、计数、各文件字节数与小写 SHA-256），默认文件名 `卡牌工坊收藏库备份-YYYYMMDD-HHmm.zip`；恢复时逐项校验 ZIP 结构、`format` / 格式版本 / 数据版本、文件大小与 SHA-256、引用完整性，校验通过后弹窗确认再以单事务覆盖写入；非法、损坏或版本不兼容的备份包直接拒绝且不改动现有收藏库。
+- **整库备份与恢复（DEC-014）**：`src/services/backupService.js` 基于 `fflate` 生成单文件 ZIP（`manifest.json` + `assets/` + `items/` + `covers/` + `thumbnails/`，manifest 记录格式版本、计数、各文件字节数与小写 SHA-256），默认文件名 `卡牌工坊收藏库备份-YYYYMMDD-HHmm.zip`；恢复时逐项校验 ZIP 结构、`format` / 格式版本 / 数据版本、文件大小与 SHA-256、引用完整性，校验通过后弹窗确认再以单事务覆盖写入；非法、损坏或版本不兼容的备份包直接拒绝且不改动现有收藏库。
 - 公共确认弹窗 `src/components/Common/ConfirmDialog.jsx`（`role="dialog"`，支持 Esc 取消、危险操作红色确认按钮）。
+
+### 阶段 5：联调、验收与交付
+
+- **可访问性（TASK-502）**：`src/index.css` 新增 `@media (prefers-reduced-motion: reduce)` 规则，在系统开启「减少动态效果」时缩短或停用界面过渡与动画；键盘与对比度抽检见工作区阶段 5 验证记录。
+- **卡背图标修复**：`CardStyles.module.css` 卡背 `.cardBackLogo` 引用的 `url('vite.svg')` 在构建后指向不存在的 `/assets/vite.svg`（控制台 404 且卡背无图标）；改为拷贝到 `src/assets/vite.svg` 并以相对路径 `../../assets/vite.svg` 引用，由 Vite 内联进 CSS，生产控制台 0 报错。
+- **发布包与一键启动**：面向最终用户的发布包生成于工作区 `release/卡牌工坊2.0/`（`dist/` + `启动卡牌工坊.bat` + `serve.ps1` + 使用说明 / 用户手册 / 发布说明 + 许可与声明 + 源码），由工作区 `scripts/build-release.ps1` 组装；`serve.ps1` 使用 Windows 内置 PowerShell `HttpListener` 仅监听 `127.0.0.1`，默认端口 `17860`，被占用时自动尝试后续端口并提示，检测到已有实例时直接打开浏览器。运行发布包不需要 Node.js 与网络。
 
 ## 环境与启动
 
@@ -63,7 +69,7 @@ npm run build
 npm run preview
 ```
 
-阶段 5 将提供面向最终用户的一键启动脚本与发布包。
+面向最终用户的一键启动脚本与发布包已随阶段 5 提供：在工作区根目录执行 `scripts/build-release.ps1` 可重新生成 `release/卡牌工坊2.0/`（含 `dist`、`启动卡牌工坊.bat`、`serve.ps1`、用户文档与许可声明）；最终用户只需双击 `启动卡牌工坊.bat`，无需 Node.js 或联网。详见工作区 [README](../README.md) 与 [阶段 5 报告](../docs/04-开发记录/阶段报告/阶段5-联调验收与交付.md)。
 
 ## 已知事项
 
