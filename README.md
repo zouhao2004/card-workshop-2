@@ -1,6 +1,6 @@
 # 卡牌工坊 2.0（应用工程）
 
-本目录是基于 [GaMKingAom/Holo-Card-Editor](https://github.com/GaMKingAom/Holo-Card-Editor) 克隆快照增量改造的简体中文版工程，当前处于阶段 2（立绘适配与 2:3 模板）完成、M2 待确认放行。项目总体计划、决策与验收文档位于上一级工作区根目录（见 [项目开发计划](../docs/00-项目总览/项目开发计划.md)）。
+本目录是基于 [GaMKingAom/Holo-Card-Editor](https://github.com/GaMKingAom/Holo-Card-Editor) 克隆快照增量改造的简体中文版工程，当前处于阶段 3（成品输出与卡牌工程数据）完成、M3 待确认放行。项目总体计划、决策与验收文档位于上一级工作区根目录（见 [项目开发计划](../docs/00-项目总览/项目开发计划.md)）。
 
 ## 上游基线与许可
 
@@ -26,7 +26,16 @@
 - **兼容迁移**：旧工程 JSON 的 `imagePos` 自动换算为 `framing`；新工程 JSON 保存 `framing` 与 `imageMeta`。
 - **离线自托管（DEC-012）**：`@fontsource/itim`、`@fontsource/sriracha`、`@fontsource/charm` 本地打包字体，移除 Google Fonts 外链；全息样式远程纹理改为本地 `public/assets/textures/`（`base.css` 底纹用 `grain.webp`，`classic-holo.css` / `glitter-holo.css` 用 `metal.png`，`--glitter-texture` / `--sparkles-texture` 用 `glitter.png`）；`public/css` 中 `/img/` 引用改为 `/assets/textures/`。浏览器控制台不再出现外部请求失败错误，本地导出 PNG 约 0.2–0.6 s。
 
-> 尚未实现：动态 GIF 导出（阶段 3）、扩展版工程 JSON 数据契约与收藏库（阶段 3–4）、收藏库展览与回编（阶段 4）。
+### 阶段 3：成品输出与卡牌工程数据
+
+- **工程 schema v2**：新增稳定 `cardId`（UUID）与 `schemaVersion: 2`；保存 / 加载保持 `cardId`，旧工程 JSON 导入时自动补齐并生成新 `cardId`。`config/template.js` 新增 `CARD_SCHEMA_VERSION`、`createCardId`、`sanitizeFileName`。
+- **静态 PNG 导出**：`src/services/exportService.js` 的 `exportCardPng`，复用隐藏导出容器 600×900，`pixelRatio: 2` → 1200×1800；缓存字体嵌入 CSS，透明圆角，文件名清理，错误由面板 `role="alert"` 展示。
+- **动态 GIF 导出**：`exportCardGif` 用 `toSvg` 生成一次 SVG 模板，经 `ImageDecoder` 解析立绘 GIF 帧，逐帧替换 SVG 中立绘 data URL 后栅格化到 600×900 画布，再由 `gif.js` Worker（`/gif.worker.js`）编码；源帧 ≤ 36 时全部导出并保留原延时，超出时在完整循环内均匀采样 36 帧（保留总循环时长）；非 GIF 立绘导出单帧并提示。暂定参数：导出 600×900、最多 36 帧、源 GIF 最多 600 帧、背景 `#111111`（Q-02 待确认）。
+- **封面 / 缩略图与收藏契约**：`src/services/collectionContract.js` 定义 Asset（SHA-256 `assetId` + 原始 Blob）、工程快照（不重复内嵌原图，`assetId` 引用）、CollectionItem（封面 PNG 600×900、缩略图 PNG 240×360）、`hydrateProjectFromSnapshot`、`updateCollectionItem`；`exportService.createCollectionItemFromProject(node, project)` 为「加入收藏」动作接口（界面按钮与 IndexedDB 存储按计划在阶段 4 接入）。
+- **未保存状态标记**：面板标题旁显示「● 有未保存更改 / 未修改」；编辑置为未保存，保存 / 载入工程 JSON 后恢复。
+- 导出面板新增「导出 PNG / 导出 GIF」两个按钮、GIF 进度条与完成 / 错误提示；生产构建与开发服务均完成 PNG / GIF 导出回归。
+
+> 尚未实现：收藏库 IndexedDB 存储层、加入收藏按钮、封面卡墙、单卡展览、回编三分支与整库备份恢复（阶段 4）。
 
 ## 环境与启动
 
@@ -51,5 +60,6 @@ npm run preview
 ## 已知事项
 
 - 本机无法访问上游纹理原始地址（Cloudinary 返回 404，raw.githubusercontent 超时），离线自托管使用本地已有纹理替代，部分全息质感与上游原纹理可能有差异；后续可在阶段 5 视觉验收时替换为更接近原版的自制纹理。
-- 动态 GIF 导出未实现；GIF 单文件上限当前为 25 MB，帧数 / 分辨率上限待阶段 3 实测确认（Q-02 剩余部分）。
+- 动态 GIF 导出依赖 Chromium 的 `ImageDecoder`（WebCodecs），其它浏览器会提示不支持；GIF 上限当前暂定：导出 600×900、最多 36 帧、源 ≤ 600 帧、上传 ≤ 25 MB（Q-02 待确认）。
+- GIF 不支持半透明，透明圆角填充 `#111111`；长源 GIF 被均匀采样时播放帧率会降低，面板会在完成后提示源帧数与采样结果。
 - 卡牌预览默认缩放根据窗口高度自动适配（不小于 0.5），可在「视图设置」中手动调整。
