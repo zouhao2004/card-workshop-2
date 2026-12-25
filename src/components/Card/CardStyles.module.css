@@ -418,7 +418,7 @@
     background: #000000;
     border-radius: 50%;
     position: relative;
-    background-image: url('vite.svg');
+    background-image: url('../../assets/vite.svg');
     background-size: contain;
     background-position: center;
     box-shadow: 0 0 30px rgb(0, 0, 0);
