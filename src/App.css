@@ -45,16 +45,16 @@
   color: #888;
 }
 
-/* Itim Family Start */
+/* 卡面字体：保留上游手写字体，并追加中文回退 */
 .itim-regular {
-  font-family: "Itim", cursive;
+  font-family: "Itim", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
   font-weight: 400;
   font-style: normal;
 }
 
 /* Sriracha Family Start */
 .sriracha-regular {
-  font-family: "Sriracha", cursive;
+  font-family: "Sriracha", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
   font-weight: 400;
   font-style: normal;
 }
@@ -63,13 +63,13 @@
 
 /* Charm Family Start */
 .charm-regular {
-  font-family: "Charm", cursive;
+  font-family: "Charm", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
   font-weight: 400;
   font-style: normal;
 }
 
 .charm-bold {
-  font-family: "Charm", cursive;
+  font-family: "Charm", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive, sans-serif;
   font-weight: 700;
   font-style: normal;
 }

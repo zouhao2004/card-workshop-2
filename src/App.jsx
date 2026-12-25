@@ -2,50 +2,49 @@ import React, { useState, useEffect, useRef } from 'react';
 import Card3D from './components/Card/Card3D';
 import ControlPanel from './components/Editor/ControlPanel';
 import { toPng } from 'html-to-image';
-import CardFace from './components/Card/CardFace'; // Import CardFace for export
+import CardFace from './components/Card/CardFace'; // 导出用卡面
+
 /**
- * App Component
- * 
- * The main entry point of the application.
- * Manages the global state for the card (including text, stats, images, layers, patterns).
- * Handles the 3D card preview and the export functionality.
- * Layout consists of a centered card preview area and a collapsible right sidebar for controls.
+ * App 组件
+ *
+ * 应用入口：管理卡牌数据状态（文字、数值、立绘、背景、图层、纹理、贴纸），
+ * 负责 3D 预览、PNG 导出与侧边控制面板。默认文案与界面均为简体中文。
  */
 function App() {
   const cardRef = useRef(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true); // Toggle Sidebar State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const [cardData, setCardData] = useState({
-    name: 'Glitter Cat',
+    name: '闪光猫',
     power: 100,
     type: 'Normal',
-    role: 'Attack', // New Role Field: Attack, Defense, Effect
+    role: 'Attack',
     category: 'Human',
     rarity: 'Standard',
-    layout: 'Standard', // Default
-    cardPattern: 'none', // Card face pattern/texture
-    patternScale: 100, // Pattern size (50-200%)
-    patternOpacity: 30, // Pattern opacity (0-100%)
-    imageLayer: 'top', // Image layer position: 'bottom' or 'top'
-    description: 'A rare cat that shines with the brilliance of a thousand suns. Extremely fluffy.',
+    layout: 'Standard',
+    cardPattern: 'none',
+    patternScale: 100,
+    patternOpacity: 30,
+    imageLayer: 'top',
+    description: '传说中毛茸茸的猫咪，身上闪烁着如千颗太阳般的光辉。',
     image: null,
     imagePos: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, blur: 0 },
-    bgImage: null, // Background image
-    bgPos: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, blur: 0 }, // BG position, scale, opacity, blur
-    rarityBrightness: 100, // Rarity effect brightness (50-200%)
+    bgImage: null,
+    bgPos: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, blur: 0 },
+    rarityBrightness: 100,
     level: 'Uncommon',
     stars: 5,
-    enableEffect: true, // Toggle Holographic Animation
+    enableEffect: true,
     imageLayerEffect: 11,
     fontFamily: 'Itim',
     typeStyle: 'Normal',
     categoryStyle: 'Normal',
-    stickers: [], // Array of sticker objects { id, src, x, y, scale, rotate, zIndex/layer }
+    stickers: [],
   });
 
   const [isFlipped, setIsFlipped] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [cardY, setCardY] = useState(0); // Card Position Y
+  const [cardY, setCardY] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
   const exportCard = async () => {
@@ -56,16 +55,17 @@ function App() {
     try {
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
-        pixelRatio: 2, // Higher quality
+        pixelRatio: 2,
         backgroundColor: 'transparent',
       });
 
       const link = document.createElement('a');
-      link.download = `${cardData.name || 'card'}.png`;
+      link.download = `${cardData.name || '卡牌'}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
-      alert('oops, something went wrong!', err);
+      console.error('导出 PNG 失败：', err);
+      alert('导出失败，请稍后重试。');
     }
   };
 
@@ -82,7 +82,7 @@ function App() {
     '--card-opacity': 1
   };
 
-  // Parallax Effect - Global Mouse Tracking for Holo
+  // 全息视差：全局鼠标位置写入 CSS 变量
   useEffect(() => {
     const handleGlobalMouseMove = (e) => {
       const x = (e.clientX / window.innerWidth) * 100;
@@ -104,24 +104,24 @@ function App() {
       overflow: 'hidden',
       background: 'transparent'
     }}>
-      {/* Hidden container for export - Flat version */}
+      {/* 导出隐藏容器（平面版） */}
       <div style={{ position: 'absolute', left: '-9999px', top: 0 }}>
         <div ref={cardRef} style={{ width: '400px', height: '640px', ...exportStyle }}>
           <CardFace data={cardData} transformStyle={exportStyle} isBack={isFlipped} isExport={true} />
         </div>
       </div>
 
-      {/* Main Preview Area - Centered */}
+      {/* 主预览区 */}
       <div style={{
         flex: 1,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         padding: '2rem',
-        overflow: 'hidden', // Contain 3D overflow
+        overflow: 'hidden',
         position: 'relative'
       }}>
-        {/* Toggle Sidebar Button */}
+        {/* 收起 / 展开设置栏 */}
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           style={{
@@ -143,12 +143,14 @@ function App() {
             boxShadow: '0 2px 10px rgba(0,0,0,0.5)',
             fontSize: '20px'
           }}
-          title={isSidebarOpen ? "Close Sidebar" : "Open Settings"}
+          title={isSidebarOpen ? "收起设置栏" : "展开设置栏"}
+          aria-label={isSidebarOpen ? "收起设置栏" : "展开设置栏"}
+          aria-expanded={isSidebarOpen}
         >
-          {isSidebarOpen ? '⚙️' : '⚙️'}
+          ⚙️
         </button>
 
-        {/* Card Wrapper with Y-Axis Translation */}
+        {/* 3D 卡牌预览 */}
         <div style={{ transform: `translateY(${cardY}px)`, transition: 'transform 0.2s' }}>
           <Card3D
             data={cardData}
@@ -158,7 +160,7 @@ function App() {
           />
         </div>
 
-        {/* Footer */}
+        {/* 页脚 */}
         <footer style={{
           position: 'absolute',
           bottom: '10px',
@@ -169,18 +171,17 @@ function App() {
           pointerEvents: 'none',
           userSelect: 'none',
           letterSpacing: '1px',
-          textTransform: 'uppercase'
         }}>
-          <span>Holo Card Editor v1.0 • Designed for Collectors • GPL3.0 License</span>
+          <span>卡牌工坊 2.0 · 基于 Holo Card Editor · GPL-3.0 许可</span>
         </footer>
       </div>
 
-      {/* Right Sidebar - Scrollable & Collapsible */}
+      {/* 右侧设置栏 */}
       <div style={{
         width: isSidebarOpen ? '450px' : '0px',
         minWidth: isSidebarOpen ? '320px' : '0px',
         height: '100%',
-        background: '#1a1a1a', // Darker sidebar background
+        background: '#1a1a1a',
         borderLeft: isSidebarOpen ? '1px solid #333' : 'none',
         overflowY: 'auto',
         overflowX: 'hidden',
@@ -191,7 +192,7 @@ function App() {
         transition: 'width 0.3s ease, min-width 0.3s ease',
         opacity: isSidebarOpen ? 1 : 0
       }}>
-        <div style={{ minWidth: '350px' }}> {/* Inner container to prevent content squishing during transition */}
+        <div style={{ minWidth: '350px' }}>
           <ControlPanel
             data={cardData}
             setData={setCardData}

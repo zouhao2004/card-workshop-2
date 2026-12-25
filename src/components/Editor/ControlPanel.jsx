@@ -1,36 +1,35 @@
 /**
- * ControlPanel Component
- * 
- * This component provides the user interface for editing the card's properties.
- * It includes sections for:
- * - View Settings (Zoom, Position, Motion)
- * - Profile Info (Name, Stats, Role, Description)
- * - Card Design (Layout, Rarity, Patterns)
- * - Images & Background (Uploads, Positioning, Layering)
- * - Stickers (Add, Edit, Move, Remove)
- * - Save/Load/Export functionality
- * 
- * @param {Object} props - Component props
- * @param {Object} props.data - The current card data state
- * @param {Function} props.setData - Function to update card data
- * @param {boolean} props.isFlipped - State for card flip
- * @param {Function} props.setIsFlipped - Function to toggle card flip
- * @param {number} props.zoom - Current zoom level
- * @param {Function} props.setZoom - Function to update zoom
- * @param {number} props.cardY - Vertical position of the card
- * @param {Function} props.setCardY - Function to update vertical position
- * @param {Function} props.exportCard - Function to trigger PNG export
+ * ControlPanel 组件
+ *
+ * 卡牌属性编辑面板，包含：
+ * - 视图设置（缩放、垂直位置、体感）
+ * - 卡牌信息（名称、属性、定位、描述）
+ * - 卡牌设计（版式、稀有度、纹理、字体）
+ * - 立绘与背景（上传、位置、滤镜、图层）
+ * - 装饰与贴纸（添加、编辑、排序、移除）
+ * - 保存 / 加载 / 导出
  */
 import React from 'react';
+import {
+    CATEGORY_LABELS,
+    FONT_OPTIONS,
+    IMAGE_LAYER_LABELS,
+    LAYOUT_LABELS,
+    LEVEL_LABELS,
+    PATTERN_LABELS,
+    RARITY_LABELS,
+    ROLE_LABELS,
+    STICKER_LAYER_LABELS,
+    TYPE_LABELS,
+} from '../../i18n/zh';
 
-export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, zoom, setZoom, cardY, setCardY, setIsAnimating, exportCard }) {
+export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setCardY, exportCard }) {
 
     const [activeStickerId, setActiveStickerId] = React.useState(null);
 
     // ==============================
-    // Sticker Management Handlers
+    // 贴纸管理
     // ==============================
-    // Handles adding, removing, updating, and reordering stickers (decorations)
     const handleStickerUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -44,7 +43,7 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
                     scale: 1,
                     rotate: 0,
                     opacity: 1,
-                    layer: 'over_effect', // 'under_effect' or 'over_effect' or 'back'
+                    layer: 'over_effect', // 'under_effect' | 'over_effect' | 'back'
                 };
                 setData(prev => ({
                     ...prev,
@@ -86,13 +85,8 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
     };
 
     // ==============================
-    // Image & Background Handlers
+    // 立绘与背景
     // ==============================
-
-    /**
-     * Handles the upload of the main character image.
-     * Reads the file as a Data URL and updates the state.
-     */
     const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -104,9 +98,6 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
         }
     };
 
-    /**
-     * Generic handler for text/number inputs affecting the card data.
-     */
     const handleChange = (e) => {
         const { name, value } = e.target;
         setData(prev => ({ ...prev, [name]: value }));
@@ -122,7 +113,6 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
         }));
     };
 
-    // BG Upload Handler
     const handleBGUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -134,7 +124,6 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
         }
     };
 
-    // BG Position/Scale/Opacity Handler
     const handleBGPosChange = (name, value) => {
         setData(prev => ({
             ...prev,
@@ -154,10 +143,8 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
     };
 
     // ==============================
-    // Persistence (Save / Load)
+    // 工程保存 / 加载
     // ==============================
-    // Functionality to save the current card configuration to a JSON file
-    // and load it back later.
     const fileInputRef = React.useRef(null);
 
     const handleSaveFile = () => {
@@ -166,7 +153,7 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
         const href = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = href;
-        link.download = `${data.name || "card-data"}.json`;
+        link.download = `${data.name || "卡牌工程"}.json`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -183,23 +170,22 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
                         setData(prev => ({
                             ...prev,
                             ...importedData,
-                            // Critical Fallbacks
                             stickers: Array.isArray(importedData.stickers) ? importedData.stickers : (prev.stickers || []),
                             role: importedData.role || prev.role || 'Attack',
                         }));
-                        if (setActiveStickerId) setActiveStickerId(null);
+                        setActiveStickerId(null);
                     }
                 } catch (error) {
-                    console.error("Error parsing JSON:", error);
-                    alert("Invalid JSON file");
+                    console.error("解析 JSON 失败：", error);
+                    alert("JSON 文件格式无效，无法载入。");
                 }
             };
             reader.readAsText(file);
         }
-        event.target.value = null; // Allow re-selecting same file
+        event.target.value = null; // 允许重复选择同一文件
     };
 
-    // Style Helpers
+    // 样式
     const sectionStyle = { marginBottom: '10px', border: '1px solid #444', borderRadius: '6px', overflow: 'hidden', background: '#222' };
     const summaryStyle = { padding: '10px', background: '#333', cursor: 'pointer', fontWeight: 'bold', userSelect: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
     const contentStyle = { padding: '10px', display: 'flex', flexDirection: 'column', gap: '10px' };
@@ -207,368 +193,329 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
 
     return (
         <div style={{ padding: '16px', color: 'white', display: 'flex', flexDirection: 'column', gap: '12px', boxSizing: 'border-box', width: '100%' }}>
-            <h2 style={{ margin: 0, fontSize: '1.2rem', borderBottom: '1px solid #444', paddingBottom: '8px' }}>Card Editor</h2>
+            <h2 style={{ margin: 0, fontSize: '1.2rem', borderBottom: '1px solid #444', paddingBottom: '8px' }}>卡牌工坊 · 编辑器</h2>
 
-            {/* Actions Grid */}
+            {/* 操作按钮 */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                <button onClick={handleSaveFile} style={{ ...btnStyle, background: '#28a745' }}>💾 Save JSON</button>
+                <button onClick={handleSaveFile} style={{ ...btnStyle, background: '#28a745' }}>💾 保存工程 JSON</button>
                 <div style={{ position: 'relative' }}>
-                    <button onClick={() => fileInputRef.current?.click()} style={{ ...btnStyle, background: '#17a2b8' }}>📂 Load JSON</button>
+                    <button onClick={() => fileInputRef.current?.click()} style={{ ...btnStyle, background: '#17a2b8' }}>📂 加载工程 JSON</button>
                     <input type="file" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImportFile} accept=".json" />
                 </div>
-                <button onClick={exportCard} style={{ ...btnStyle, gridColumn: 'span 2', background: 'linear-gradient(135deg, #6e8efb, #a777e3)', padding: '12px', fontSize: '1rem', fontWeight: 'bold' }}>📥 Export PNG</button>
+                <button onClick={exportCard} style={{ ...btnStyle, gridColumn: 'span 2', background: 'linear-gradient(135deg, #6e8efb, #a777e3)', padding: '12px', fontSize: '1rem', fontWeight: 'bold' }}>📥 导出 PNG</button>
             </div>
 
-            {/* View Settings */}
+            {/* 视图设置 */}
             <details open style={sectionStyle}>
-                <summary style={summaryStyle}>👁️ View Settings</summary>
+                <summary style={summaryStyle}>👁️ 视图设置</summary>
                 <div style={contentStyle}>
                     <div className="control-group">
-                        <label style={{ display: 'flex', justifyContent: 'space-between' }}>Zoom <span style={{ opacity: 0.7 }}>{zoom}x</span></label>
+                        <label style={{ display: 'flex', justifyContent: 'space-between' }}>缩放 <span style={{ opacity: 0.7 }}>{zoom}x</span></label>
                         <input type="range" min="0.5" max="2" step="0.05" value={zoom} onChange={(e) => setZoom(parseFloat(e.target.value))} style={{ width: '100%' }} />
                     </div>
                     <div className="control-group">
                         <label style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            Vertical Pos
+                            垂直位置
                             <span style={{ opacity: 0.7, cursor: 'pointer' }} onClick={() => setCardY && setCardY(0)}>↺ {Math.round(cardY || 0)}px</span>
                         </label>
                         <input type="range" min="-400" max="400" step="10" value={cardY || 0} onChange={(e) => setCardY && setCardY(parseInt(e.target.value))} style={{ width: '100%' }} />
                     </div>
-                    {/* iOS Motion */}
+                    {/* iOS 体感权限 */}
                     {typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && (
                         <button onClick={() => {
-                            DeviceOrientationEvent.requestPermission().then(r => r === 'granted' ? alert('Granted!') : alert('Denied')).catch(console.error);
+                            DeviceOrientationEvent.requestPermission().then(r => r === 'granted' ? alert('已授权体感操作。') : alert('体感权限被拒绝，可继续使用鼠标或触摸预览。')).catch(console.error);
                         }}
-                            style={{ ...btnStyle, background: '#007aff' }}>📱 Enable Motion (iOS)</button>
+                            style={{ ...btnStyle, background: '#007aff' }}>📱 启用体感（iOS）</button>
                     )}
                 </div>
             </details>
 
-            {/* --- 📝 PROFILE INFO --- */}
+            {/* 卡牌信息 */}
             <details open style={sectionStyle}>
-                <summary style={summaryStyle}>📝 Profile Info</summary>
+                <summary style={summaryStyle}>📝 卡牌信息</summary>
                 <div style={contentStyle}>
                     <div className="control-group">
-                        <label>Card Name</label>
+                        <label>卡牌名称</label>
                         <input type="text" name="name" value={data.name} onChange={handleChange} maxLength={24} style={{ width: '100%' }} />
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                         <div className="control-group">
-                            <label>HP / Power</label>
+                            <label>生命 / 战力</label>
                             <input type="number" name="power" value={data.power} onChange={handleChange} style={{ width: '100%' }} />
                         </div>
                         <div className="control-group">
-                            <label>Stars</label>
+                            <label>星级</label>
                             <input type="number" name="stars" value={data.stars} onChange={handleChange} min="0" max="10" style={{ width: '100%' }} />
                         </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                         <div className="control-group">
-                            <label>Level</label>
+                            <label>等级</label>
                             <select name="level" value={data.level} onChange={handleChange} style={{ width: '100%' }}>
-                                <option value="Common">Common</option>
-                                <option value="Uncommon">Uncommon</option>
-                                <option value="Rare">Rare</option>
-                                <option value="Epic">Epic</option>
-                                <option value="Legendary">Legendary</option>
-                                <option value="Mythic">Mythic</option>
-                                <option value="Ancient">Ancient</option>
-                                <option value="Masterwork">Masterwork</option>
-                                <option value="Ethernal">Ethernal</option>
-                                <option value="Secret">Secret</option>
-                                <option value="SR">Super Rare</option>
-                                <option value="SSR">Super Super Rare</option>
-                                <option value="UR">Ultra Rare</option>
-                                <option value="Extra">Extra</option>
-                                <option value="Unique">Unique</option>
+                                {Object.keys(LEVEL_LABELS).map(value => (
+                                    <option key={value} value={value}>{LEVEL_LABELS[value]}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="control-group">
-                            <label>Role</label>
+                            <label>定位</label>
                             <select name="role" value={data.role || 'Attack'} onChange={handleChange} style={{ width: '100%' }}>
-                                <option value="Attack">Attack ⚔️</option>
-                                <option value="Defense">Defense 🛡️</option>
-                                <option value="Effect">Effect ✨</option>
-                                <option value="Support">Support 🤝</option>
-                                <option value="Area">Area 🎯</option>
+                                {Object.keys(ROLE_LABELS).map(value => (
+                                    <option key={value} value={value}>{ROLE_LABELS[value]}</option>
+                                ))}
                             </select>
                         </div>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                         <div className="control-group">
-                            <label>Type</label>
+                            <label>属性</label>
                             <select name="type" value={data.type} onChange={handleChange} style={{ width: '100%' }}>
-                                <option value="Electric">Electric</option>
-                                <option value="Ice">Ice</option>
-                                <option value="Fire">Fire</option>
-                                <option value="Water">Water</option>
-                                <option value="Grass">Grass</option>
-                                <option value="Poison">Poison</option>
-                                <option value="Psycho">Psycho</option>
-                                <option value="Earth">Earth</option>
-                                <option value="Normal">Normal</option>
-                                <option value="Light">Light</option>
-                                <option value="Dark">Dark</option>
-                                <option value="Cosmic">Cosmic</option>
+                                {Object.keys(TYPE_LABELS).map(value => (
+                                    <option key={value} value={value}>{TYPE_LABELS[value]}</option>
+                                ))}
                             </select>
                         </div>
                         <div className="control-group">
-                            <label>Category</label>
+                            <label>种族</label>
                             <select name="category" value={data.category} onChange={handleChange} style={{ width: '100%' }}>
-                                <option value="Human">Human</option>
-                                <option value="Mutant">Mutant</option>
-                                <option value="Slayer">Slayer</option>
-                                <option value="Demon">Demon</option>
-                                <option value="Angel">Angel</option>
-                                <option value="Alien">Alien</option>
-                                <option value="Cyborg">Cyborg</option>
-                                <option value="Undead">Undead</option>
-                                <option value="Creature">Creature</option>
+                                {Object.keys(CATEGORY_LABELS).map(value => (
+                                    <option key={value} value={value}>{CATEGORY_LABELS[value]}</option>
+                                ))}
                             </select>
                         </div>
                     </div>
 
                     <div className="control-group">
-                        <label>Description</label>
+                        <label>描述</label>
                         <textarea name="description" rows="3" value={data.description} onChange={handleChange} style={{ resize: 'vertical', width: '100%' }} />
                     </div>
                 </div>
             </details>
 
-
-            {/* --- 🎨 CARD DESIGN --- */}
+            {/* 卡牌设计 */}
             <details style={sectionStyle}>
-                <summary style={summaryStyle}>🎨 Card Design</summary>
+                <summary style={summaryStyle}>🎨 卡牌设计</summary>
                 <div style={contentStyle}>
                     <div className="control-group">
-                        <label>Layout Style</label>
+                        <label>版式</label>
                         <select name="layout" value={data.layout || 'Standard'} onChange={handleChange} style={{ width: '100%' }}>
-                            <option value="Standard">Standard (Frame)</option>
-                            <option value="Full Art">Full Art (VMAX)</option>
+                            {Object.keys(LAYOUT_LABELS).map(value => (
+                                <option key={value} value={value}>{LAYOUT_LABELS[value]}</option>
+                            ))}
                         </select>
                     </div>
 
                     <div className="control-group">
-                        <label>Rarity Style</label>
+                        <label>稀有度样式</label>
                         <select name="rarity" value={data.rarity} onChange={handleChange} style={{ width: '100%' }}>
-                            <option value="Standard">Standard</option>
-                            <option value="Classic">Classic Holo</option>
-                            <option value="Gold">Gold Foil</option>
-                            <option value="Rainbow">Rainbow Holo</option>
-                            <option value="Radiant">Radiant (Crosshatch)</option>
-                            <option value="Galaxy">Galaxy</option>
-                            <option value="Cosmos">Cosmos</option>
-                            <option value="VMAX">VMAX (Full Art)</option>
-                            <option value="VSTAR">VSTAR</option>
-                            <option value="Amazing Rare">Amazing Rare</option>
+                            {Object.keys(RARITY_LABELS).map(value => (
+                                <option key={value} value={value}>{RARITY_LABELS[value]}</option>
+                            ))}
                         </select>
                     </div>
-                    {/* Rarity Brightness */}
+                    {/* 稀有度亮度 */}
                     {data.rarity !== 'Standard' && (
                         <div className="control-group" style={{ background: '#333', padding: '8px', borderRadius: '4px' }}>
-                            <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.9em' }}>Brightness</label>
+                            <label style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.9em' }}>亮度</label>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <input type="range" min="20" max="300" step="5" name="rarityBrightness" value={data.rarityBrightness || 100} onChange={handleChange} style={{ flex: 1 }} />
-                                <input type="number" min="20" max="300" style={{ width: '60px' }} name="rarityBrightness" value={data.rarityBrightness || 100} onChange={handleChange} />
-                                <button onClick={() => setData(prev => ({ ...prev, rarityBrightness: 100 }))}>⟳</button>
+                                <input type="range" min="20" max="300" step="5" name="rarityBrightness" value={data.rarityBrightness || 100} onChange={handleChange} style={{ flex: 1 }} aria-label="稀有度亮度滑块" />
+                                <input type="number" min="20" max="300" style={{ width: '60px' }} name="rarityBrightness" value={data.rarityBrightness || 100} onChange={handleChange} aria-label="稀有度亮度数值" />
+                                <button onClick={() => setData(prev => ({ ...prev, rarityBrightness: 100 }))} aria-label="重置亮度" title="重置亮度">⟳</button>
                             </div>
                         </div>
                     )}
 
                     <div className="control-group">
-                        <label>Card Pattern</label>
+                        <label>卡面纹理</label>
                         <select name="cardPattern" value={data.cardPattern || 'none'} onChange={handleChange} style={{ width: '100%' }}>
-                            <option value="none">None</option>
-                            <optgroup label="🌌 Cosmic">
-                                <option value="cosmos">Cosmos</option>
-                                <option value="galaxy">Galaxy</option>
+                            <option value="none">{PATTERN_LABELS.none}</option>
+                            <optgroup label="🌌 宇宙">
+                                <option value="cosmos">{PATTERN_LABELS.cosmos}</option>
+                                <option value="galaxy">{PATTERN_LABELS.galaxy}</option>
                             </optgroup>
-                            <optgroup label="✨ Geometric">
-                                <option value="ancient">Ancient</option>
-                                <option value="angular">Angular</option>
-                                <option value="geometric">Geometric</option>
-                                <option value="crossover">Crossover</option>
+                            <optgroup label="✨ 几何">
+                                <option value="ancient">{PATTERN_LABELS.ancient}</option>
+                                <option value="angular">{PATTERN_LABELS.angular}</option>
+                                <option value="geometric">{PATTERN_LABELS.geometric}</option>
+                                <option value="crossover">{PATTERN_LABELS.crossover}</option>
                             </optgroup>
-                            <optgroup label="🎨 Artistic">
-                                <option value="illusion">Illusion</option>
-                                <option value="illusion2">Illusion 2</option>
-                                <option value="stylish">Stylish</option>
-                                <option value="stylish2">Stylish 2</option>
-                                <option value="wave">Wave</option>
+                            <optgroup label="🎨 艺术">
+                                <option value="illusion">{PATTERN_LABELS.illusion}</option>
+                                <option value="illusion2">{PATTERN_LABELS.illusion2}</option>
+                                <option value="stylish">{PATTERN_LABELS.stylish}</option>
+                                <option value="stylish2">{PATTERN_LABELS.stylish2}</option>
+                                <option value="wave">{PATTERN_LABELS.wave}</option>
                             </optgroup>
-                            <optgroup label="💎 Material">
-                                <option value="metal">Metal</option>
-                                <option value="grain">Grain</option>
-                                <option value="glitter">Glitter</option>
+                            <optgroup label="💎 材质">
+                                <option value="metal">{PATTERN_LABELS.metal}</option>
+                                <option value="grain">{PATTERN_LABELS.grain}</option>
+                                <option value="glitter">{PATTERN_LABELS.glitter}</option>
                             </optgroup>
-                            <optgroup label="🎴 Background">
-                                <option value="trainerbg">Trainer BG</option>
-                                <option value="vmaxbg">VMAX BG</option>
-                                <option value="rainbow">Rainbow</option>
+                            <optgroup label="🎴 背景">
+                                <option value="trainerbg">{PATTERN_LABELS.trainerbg}</option>
+                                <option value="vmaxbg">{PATTERN_LABELS.vmaxbg}</option>
+                                <option value="rainbow">{PATTERN_LABELS.rainbow}</option>
                             </optgroup>
                         </select>
                     </div>
-                    {/* Pattern Settings */}
+                    {/* 纹理调整 */}
                     {data.cardPattern && data.cardPattern !== 'none' && (
                         <div className="control-group" style={{ background: '#333', padding: '8px', borderRadius: '4px' }}>
-                            <label style={{ fontSize: '0.9em', marginBottom: '4px' }}>Pattern Adjustments</label>
+                            <label style={{ fontSize: '0.9em', marginBottom: '4px' }}>纹理调整</label>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '4px' }}>
-                                <span style={{ width: '40px', fontSize: '0.8em' }}>Size:</span>
-                                <input type="range" min="50" max="200" step="10" name="patternScale" value={data.patternScale || 100} onChange={handleChange} style={{ flex: 1 }} />
-                                <input type="number" min="50" max="200" style={{ width: '60px' }} name="patternScale" value={data.patternScale || 100} onChange={handleChange} />
-                                <button onClick={() => setData(prev => ({ ...prev, patternScale: 100 }))}>⟳</button>
+                                <span style={{ width: '40px', fontSize: '0.8em' }}>大小：</span>
+                                <input type="range" min="50" max="200" step="10" name="patternScale" value={data.patternScale || 100} onChange={handleChange} style={{ flex: 1 }} aria-label="纹理大小滑块" />
+                                <input type="number" min="50" max="200" style={{ width: '60px' }} name="patternScale" value={data.patternScale || 100} onChange={handleChange} aria-label="纹理大小数值" />
+                                <button onClick={() => setData(prev => ({ ...prev, patternScale: 100 }))} aria-label="重置纹理大小" title="重置纹理大小">⟳</button>
                             </div>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <span style={{ width: '40px', fontSize: '0.8em' }}>Alpha:</span>
-                                <input type="range" min="0" max="100" step="5" name="patternOpacity" value={data.patternOpacity || 30} onChange={handleChange} style={{ flex: 1 }} />
-                                <input type="number" min="0" max="100" style={{ width: '60px' }} name="patternOpacity" value={data.patternOpacity || 30} onChange={handleChange} />
-                                <button onClick={() => setData(prev => ({ ...prev, patternOpacity: 30 }))}>⟳</button>
+                                <span style={{ width: '40px', fontSize: '0.8em' }}>浓度：</span>
+                                <input type="range" min="0" max="100" step="5" name="patternOpacity" value={data.patternOpacity ?? 30} onChange={handleChange} style={{ flex: 1 }} aria-label="纹理浓度滑块" />
+                                <input type="number" min="0" max="100" style={{ width: '60px' }} name="patternOpacity" value={data.patternOpacity ?? 30} onChange={handleChange} aria-label="纹理浓度数值" />
+                                <button onClick={() => setData(prev => ({ ...prev, patternOpacity: 30 }))} aria-label="重置纹理浓度" title="重置纹理浓度">⟳</button>
                             </div>
                         </div>
                     )}
 
                     <div className="control-group">
-                        <label>Font Family</label>
+                        <label>卡面字体</label>
                         <select name="fontFamily" value={data.fontFamily || 'Itim'} onChange={handleChange} style={{ width: '100%' }}>
-                            <option value="Arial">Arial</option>
-                            <option value="Itim">Itim</option>
-                            <option value="Sriracha">Sriracha</option>
-                            <option value="Charm">Charm</option>
+                            {FONT_OPTIONS.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            ))}
                         </select>
                     </div>
                 </div>
             </details>
 
-
-            {/* --- 🖼️ IMAGES & BG --- */}
+            {/* 立绘与背景 */}
             <details style={sectionStyle}>
-                <summary style={summaryStyle}>🖼️ Images & Background</summary>
+                <summary style={summaryStyle}>🖼️ 立绘与背景</summary>
                 <div style={contentStyle}>
-                    {/* Main Image Upload */}
+                    {/* 主立绘上传 */}
                     <div className="control-group" style={{ background: '#333', padding: '8px', borderRadius: '4px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                            <label style={{ margin: 0, fontSize: '0.9em' }}>Main Image</label>
-                            {data.image && <button onClick={removeImage} style={{ fontSize: '0.8em', color: '#ff6b6b' }}>Remove 🗑️</button>}
+                            <label style={{ margin: 0, fontSize: '0.9em' }}>主立绘</label>
+                            {data.image && <button onClick={removeImage} style={{ fontSize: '0.8em', color: '#ff6b6b' }}>移除 🗑️</button>}
                         </div>
                         <div style={{ position: 'relative' }}>
-                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }}>{data.image ? 'Change Image' : 'Upload Image'}</button>
-                            <input type="file" accept="image/*" onChange={handleImageUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
+                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }}>{data.image ? '更换立绘' : '上传立绘'}</button>
+                            <input type="file" accept="image/*" aria-label="上传主立绘" onChange={handleImageUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
                         </div>
                     </div>
 
-                    {/* Image Controls */}
+                    {/* 立绘位置控制 */}
                     {data.image && (
                         <div className="control-group" style={{ background: '#2a2a2a', padding: '8px', borderRadius: '4px', border: '1px solid #444' }}>
                             <div style={{ marginBottom: '8px' }}>
-                                <label style={{ fontSize: '0.9em' }}>Layer Order</label>
+                                <label style={{ fontSize: '0.9em' }}>图层顺序</label>
                                 <select name="imageLayer" value={data.imageLayer || 'bottom'} onChange={handleChange} style={{ width: '100%' }}>
-                                    <option value="bottom">Bottom (Under Pattern)</option>
-                                    <option value="top">Top (Over Pattern)</option>
+                                    {Object.keys(IMAGE_LAYER_LABELS).map(value => (
+                                        <option key={value} value={value}>{IMAGE_LAYER_LABELS[value]}</option>
+                                    ))}
                                 </select>
                             </div>
 
-                            <label style={{ fontSize: '0.9em', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>Position & Filter</label>
-                            {/* Simple Grid for Pos */}
+                            <label style={{ fontSize: '0.9em', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>位置与滤镜</label>
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 60px auto', gap: '4px', alignItems: 'center', marginBottom: '4px' }}>
                                 <span style={{ fontSize: '0.8em' }}>X</span>
-                                <input type="range" min="-1000" max="1000" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} />
-                                <input type="number" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handlePosChange('x', 0)}>⟳</button>
+                                <input type="range" min="-1000" max="1000" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} aria-label="立绘横向位置" />
+                                <input type="number" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘横向位置数值" />
+                                <button onClick={() => handlePosChange('x', 0)} aria-label="重置横向位置" title="重置横向位置">⟳</button>
 
                                 <span style={{ fontSize: '0.8em' }}>Y</span>
-                                <input type="range" min="-1000" max="1000" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} />
-                                <input type="number" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handlePosChange('y', 0)}>⟳</button>
+                                <input type="range" min="-1000" max="1000" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} aria-label="立绘纵向位置" />
+                                <input type="number" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘纵向位置数值" />
+                                <button onClick={() => handlePosChange('y', 0)} aria-label="重置纵向位置" title="重置纵向位置">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>S</span>
-                                <input type="range" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} />
-                                <input type="number" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handlePosChange('scale', 1)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>缩放</span>
+                                <input type="range" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} aria-label="立绘缩放" />
+                                <input type="number" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘缩放数值" />
+                                <button onClick={() => handlePosChange('scale', 1)} aria-label="重置立绘缩放" title="重置立绘缩放">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>R</span>
-                                <input type="range" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} />
-                                <input type="number" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handlePosChange('rotate', 0)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>旋转</span>
+                                <input type="range" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} aria-label="立绘旋转" />
+                                <input type="number" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘旋转数值" />
+                                <button onClick={() => handlePosChange('rotate', 0)} aria-label="重置立绘旋转" title="重置立绘旋转">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>Opac</span>
-                                <input type="range" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} />
-                                <input type="number" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handlePosChange('opacity', 1)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>透明</span>
+                                <input type="range" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} aria-label="立绘透明度" />
+                                <input type="number" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘透明度数值" />
+                                <button onClick={() => handlePosChange('opacity', 1)} aria-label="重置立绘透明度" title="重置立绘透明度">⟳</button>
                             </div>
                         </div>
                     )}
 
-                    {/* Background Upload */}
+                    {/* 背景上传 */}
                     <div className="control-group" style={{ background: '#333', padding: '8px', borderRadius: '4px', marginTop: '4px' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                            <label style={{ margin: 0, fontSize: '0.9em' }}>Background (BG)</label>
-                            {data.bgImage && <button onClick={removeBG} style={{ fontSize: '0.8em', color: '#ff6b6b' }}>Remove 🗑️</button>}
+                            <label style={{ margin: 0, fontSize: '0.9em' }}>背景图</label>
+                            {data.bgImage && <button onClick={removeBG} style={{ fontSize: '0.8em', color: '#ff6b6b' }}>移除 🗑️</button>}
                         </div>
                         <div style={{ position: 'relative' }}>
-                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }}>{data.bgImage ? 'Change BG' : 'Upload BG'}</button>
-                            <input type="file" accept="image/*" onChange={handleBGUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
+                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }}>{data.bgImage ? '更换背景' : '上传背景'}</button>
+                            <input type="file" accept="image/*" aria-label="上传背景图" onChange={handleBGUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
                         </div>
                     </div>
 
-                    {/* BG Controls */}
+                    {/* 背景位置控制 */}
                     {data.bgImage && (
                         <div className="control-group" style={{ background: '#2a2a2a', padding: '8px', borderRadius: '4px', border: '1px solid #444' }}>
-                            <label style={{ fontSize: '0.9em', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>BG Position & Filter</label>
+                            <label style={{ fontSize: '0.9em', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>背景位置与滤镜</label>
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 60px auto', gap: '4px', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.8em' }}>X</span>
-                                <input type="range" min="-1000" max="1000" value={data.bgPos?.x || 0} onChange={(e) => handleBGPosChange('x', e.target.value)} />
-                                <input type="number" value={data.bgPos?.x || 0} onChange={(e) => handleBGPosChange('x', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handleBGPosChange('x', 0)}>⟳</button>
+                                <input type="range" min="-1000" max="1000" value={data.bgPos?.x || 0} onChange={(e) => handleBGPosChange('x', e.target.value)} aria-label="背景横向位置" />
+                                <input type="number" value={data.bgPos?.x || 0} onChange={(e) => handleBGPosChange('x', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="背景横向位置数值" />
+                                <button onClick={() => handleBGPosChange('x', 0)} aria-label="重置背景横向位置" title="重置背景横向位置">⟳</button>
 
                                 <span style={{ fontSize: '0.8em' }}>Y</span>
-                                <input type="range" min="-1000" max="1000" value={data.bgPos?.y || 0} onChange={(e) => handleBGPosChange('y', e.target.value)} />
-                                <input type="number" value={data.bgPos?.y || 0} onChange={(e) => handleBGPosChange('y', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handleBGPosChange('y', 0)}>⟳</button>
+                                <input type="range" min="-1000" max="1000" value={data.bgPos?.y || 0} onChange={(e) => handleBGPosChange('y', e.target.value)} aria-label="背景纵向位置" />
+                                <input type="number" value={data.bgPos?.y || 0} onChange={(e) => handleBGPosChange('y', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="背景纵向位置数值" />
+                                <button onClick={() => handleBGPosChange('y', 0)} aria-label="重置背景纵向位置" title="重置背景纵向位置">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>S</span>
-                                <input type="range" min="0.1" max="10" step="0.1" value={data.bgPos?.scale || 1} onChange={(e) => handleBGPosChange('scale', e.target.value)} />
-                                <input type="number" min="0.1" max="10" step="0.1" value={data.bgPos?.scale || 1} onChange={(e) => handleBGPosChange('scale', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handleBGPosChange('scale', 1)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>缩放</span>
+                                <input type="range" min="0.1" max="10" step="0.1" value={data.bgPos?.scale || 1} onChange={(e) => handleBGPosChange('scale', e.target.value)} aria-label="背景缩放" />
+                                <input type="number" min="0.1" max="10" step="0.1" value={data.bgPos?.scale || 1} onChange={(e) => handleBGPosChange('scale', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="背景缩放数值" />
+                                <button onClick={() => handleBGPosChange('scale', 1)} aria-label="重置背景缩放" title="重置背景缩放">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>Opac</span>
-                                <input type="range" min="0" max="1" step="0.1" value={data.bgPos?.opacity || 1} onChange={(e) => handleBGPosChange('opacity', e.target.value)} />
-                                <input type="number" min="0" max="1" step="0.1" value={data.bgPos?.opacity || 1} onChange={(e) => handleBGPosChange('opacity', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handleBGPosChange('opacity', 1)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>透明</span>
+                                <input type="range" min="0" max="1" step="0.1" value={data.bgPos?.opacity ?? 1} onChange={(e) => handleBGPosChange('opacity', e.target.value)} aria-label="背景透明度" />
+                                <input type="number" min="0" max="1" step="0.1" value={data.bgPos?.opacity ?? 1} onChange={(e) => handleBGPosChange('opacity', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="背景透明度数值" />
+                                <button onClick={() => handleBGPosChange('opacity', 1)} aria-label="重置背景透明度" title="重置背景透明度">⟳</button>
 
-                                <span style={{ fontSize: '0.8em' }}>Blur</span>
-                                <input type="range" min="0" max="10" step="0.1" value={data.bgPos?.blur || 0} onChange={(e) => handleBGPosChange('blur', e.target.value)} />
-                                <input type="number" min="0" max="10" step="0.1" value={data.bgPos?.blur || 0} onChange={(e) => handleBGPosChange('blur', e.target.value)} style={{ width: '100%', padding: '2px' }} />
-                                <button onClick={() => handleBGPosChange('blur', 0)}>⟳</button>
+                                <span style={{ fontSize: '0.8em' }}>模糊</span>
+                                <input type="range" min="0" max="10" step="0.1" value={data.bgPos?.blur || 0} onChange={(e) => handleBGPosChange('blur', e.target.value)} aria-label="背景模糊" />
+                                <input type="number" min="0" max="10" step="0.1" value={data.bgPos?.blur || 0} onChange={(e) => handleBGPosChange('blur', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="背景模糊数值" />
+                                <button onClick={() => handleBGPosChange('blur', 0)} aria-label="重置背景模糊" title="重置背景模糊">⟳</button>
                             </div>
                         </div>
                     )}
 
                     <div className="control-group">
-                        <label>Image Layer Effect</label>
+                        <label>立绘层特效</label>
                         <select name="imageLayerEffect" value={data.imageLayerEffect} onChange={handleChange} style={{ width: '100%' }}>
-                            <option value="11">Disable</option>
-                            <option value="2">Enable (Layered)</option>
+                            <option value="11">关闭</option>
+                            <option value="2">开启（分层）</option>
                         </select>
                     </div>
                 </div>
             </details>
 
-
-            {/* --- ✨ STICKERS --- */}
+            {/* 装饰与贴纸 */}
             <details style={sectionStyle}>
-                <summary style={summaryStyle}>✨ Decorations / Stickers</summary>
+                <summary style={summaryStyle}>✨ 装饰与贴纸</summary>
                 <div style={contentStyle}>
                     <div className="control-group" style={{ background: '#333', padding: '8px', borderRadius: '4px' }}>
                         <div style={{ position: 'relative' }}>
-                            <button style={{ width: '100%', padding: '6px' }}>➕ Add Sticker</button>
-                            <input type="file" accept="image/*" onChange={handleStickerUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
+                            <button style={{ width: '100%', padding: '6px' }}>➕ 添加贴纸</button>
+                            <input type="file" accept="image/*" aria-label="上传贴纸" onChange={handleStickerUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
                         </div>
                     </div>
 
-                    {/* Sticker List */}
+                    {/* 贴纸列表 */}
                     {data.stickers && data.stickers.length > 0 && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '150px', overflowY: 'auto' }}>
                             {data.stickers.map((sticker, index) => (
@@ -577,46 +524,47 @@ export default function ControlPanel({ data, setData, isFlipped, setIsFlipped, z
                                     background: activeStickerId === sticker.id ? '#555' : '#333',
                                     padding: '6px', borderRadius: '4px', border: activeStickerId === sticker.id ? '1px solid #777' : 'none'
                                 }}>
-                                    <img src={sticker.src} alt="s" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
-                                    <span style={{ flex: 1, fontSize: '0.8em' }}>Sticker {index + 1}</span>
-                                    <button onClick={() => setActiveStickerId(sticker.id)} style={{ padding: '2px 6px', fontSize: '0.8em' }}>Edit</button>
-                                    <button onClick={() => handleStickerMove(index, 'up')} style={{ padding: '2px 6px', fontSize: '0.8em' }}>↑</button>
-                                    <button onClick={() => handleStickerMove(index, 'down')} style={{ padding: '2px 6px', fontSize: '0.8em' }}>↓</button>
-                                    <button onClick={() => handleStickerRemove(sticker.id)} style={{ color: '#ff6b6b', background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
+                                    <img src={sticker.src} alt={`贴纸 ${index + 1}`} style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
+                                    <span style={{ flex: 1, fontSize: '0.8em' }}>贴纸 {index + 1}</span>
+                                    <button onClick={() => setActiveStickerId(sticker.id)} style={{ padding: '2px 6px', fontSize: '0.8em' }}>编辑</button>
+                                    <button onClick={() => handleStickerMove(index, 'up')} style={{ padding: '2px 6px', fontSize: '0.8em' }} aria-label="上移贴纸" title="上移贴纸">↑</button>
+                                    <button onClick={() => handleStickerMove(index, 'down')} style={{ padding: '2px 6px', fontSize: '0.8em' }} aria-label="下移贴纸" title="下移贴纸">↓</button>
+                                    <button onClick={() => handleStickerRemove(sticker.id)} style={{ color: '#ff6b6b', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="移除贴纸" title="移除贴纸">×</button>
                                 </div>
                             ))}
                         </div>
                     )}
 
-                    {/* Active Sticker Edit */}
+                    {/* 正在编辑的贴纸 */}
                     {activeStickerId && data.stickers?.find(s => s.id === activeStickerId) && (
                         <div style={{ background: '#222', padding: '8px', borderRadius: '6px', border: '1px solid #444', marginTop: '8px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                <label style={{ fontSize: '0.9em', color: '#aaa', fontWeight: 'bold' }}>Editing Active Sticker</label>
-                                <button onClick={() => setActiveStickerId(null)} style={{ fontSize: '0.7em' }}>Done</button>
+                                <label style={{ fontSize: '0.9em', color: '#aaa', fontWeight: 'bold' }}>正在编辑贴纸</label>
+                                <button onClick={() => setActiveStickerId(null)} style={{ fontSize: '0.7em' }}>完成</button>
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.8em' }}>X</span>
-                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).x} onChange={(e) => handleStickerUpdate(activeStickerId, 'x', Number(e.target.value))} />
+                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).x} onChange={(e) => handleStickerUpdate(activeStickerId, 'x', Number(e.target.value))} aria-label="贴纸横向位置" />
 
                                 <span style={{ fontSize: '0.8em' }}>Y</span>
-                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).y} onChange={(e) => handleStickerUpdate(activeStickerId, 'y', Number(e.target.value))} />
+                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).y} onChange={(e) => handleStickerUpdate(activeStickerId, 'y', Number(e.target.value))} aria-label="贴纸纵向位置" />
 
-                                <span style={{ fontSize: '0.8em' }}>S</span>
-                                <input type="range" min="0.1" max="5" step="0.1" value={data.stickers.find(s => s.id === activeStickerId).scale} onChange={(e) => handleStickerUpdate(activeStickerId, 'scale', Number(e.target.value))} />
+                                <span style={{ fontSize: '0.8em' }}>缩放</span>
+                                <input type="range" min="0.1" max="5" step="0.1" value={data.stickers.find(s => s.id === activeStickerId).scale} onChange={(e) => handleStickerUpdate(activeStickerId, 'scale', Number(e.target.value))} aria-label="贴纸缩放" />
 
-                                <span style={{ fontSize: '0.8em' }}>R</span>
-                                <input type="range" min="-180" max="180" value={data.stickers.find(s => s.id === activeStickerId).rotate} onChange={(e) => handleStickerUpdate(activeStickerId, 'rotate', Number(e.target.value))} />
+                                <span style={{ fontSize: '0.8em' }}>旋转</span>
+                                <input type="range" min="-180" max="180" value={data.stickers.find(s => s.id === activeStickerId).rotate} onChange={(e) => handleStickerUpdate(activeStickerId, 'rotate', Number(e.target.value))} aria-label="贴纸旋转" />
 
-                                <span style={{ fontSize: '0.8em' }}>Layer</span>
+                                <span style={{ fontSize: '0.8em' }}>图层</span>
                                 <select
                                     value={data.stickers.find(s => s.id === activeStickerId).layer}
                                     onChange={(e) => handleStickerUpdate(activeStickerId, 'layer', e.target.value)}
                                     style={{ width: '100%' }}
+                                    aria-label="贴纸图层"
                                 >
-                                    <option value="over_effect">Over Effect (Top)</option>
-                                    <option value="under_effect">Under Effect (Middle)</option>
-                                    <option value="back">Back (Behind Image)</option>
+                                    {Object.keys(STICKER_LAYER_LABELS).map(value => (
+                                        <option key={value} value={value}>{STICKER_LAYER_LABELS[value]}</option>
+                                    ))}
                                 </select>
                             </div>
                         </div>

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Tilt from 'react-parallax-tilt';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import CardFace from './CardFace';
 import styles from './CardStyles.module.css';
 
@@ -16,7 +16,6 @@ const Card3D = ({ data, globalScale = 1 }) => {
         backgroundY: 50
     });
     const cardRef = useRef(null);
-    const { width = 400, height = 600 } = data; // Default dimensions
 
     // Handle mouse movement for parallax effect
     const handleMouseMove = (e) => {
@@ -76,7 +75,7 @@ const Card3D = ({ data, globalScale = 1 }) => {
     };
 
     return (
-        <motion.div
+        <Motion.div
             ref={cardRef}
             initial={{ opacity: 0, y: 50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: globalScale }}
@@ -142,7 +141,7 @@ const Card3D = ({ data, globalScale = 1 }) => {
                     </div>
                 </div>
             </Tilt>
-        </motion.div>
+        </Motion.div>
     );
 };
 

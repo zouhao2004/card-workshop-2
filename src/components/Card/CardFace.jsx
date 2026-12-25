@@ -1,7 +1,14 @@
 import React from 'react';
 import { Sparkles, Zap, Flame, Droplets, Leaf, Skull, Star, HandFist, Sword, Shield, Wand2, Handshake, Target, Snowflake, FlaskConical, Eye, Mountain } from 'lucide-react';
 import styles from './CardStyles.module.css';
-import { b } from 'framer-motion/client';
+import {
+    CATEGORY_LABELS,
+    LEVEL_LABELS,
+    ROLE_LABELS,
+    TYPE_LABELS,
+    displayLabel,
+    getFontStack,
+} from '../../i18n/zh';
 
 import CardParticles from './CardParticles';
 
@@ -135,8 +142,8 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
     // Image Layer setting
     const imageLayer = data.imageLayer || 'bottom';
 
-    // Image Component (for reuse)
-    const ImageComponent = ({ className, style = {} }) => (
+    // 立绘层渲染（保持与上游一致的叠放结构）
+    const renderImageLayer = (className, style = {}) => (
         image && (
             <div className={className}>
                 <img
@@ -154,8 +161,8 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
         )
     );
 
-    // Pattern Overlay Component (for reuse)
-    const PatternOverlay = () => (
+    // 卡面纹理叠层
+    const renderPatternOverlay = () => (
         patternUrl && (
             <div style={{
                 position: 'absolute',
@@ -166,7 +173,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 backgroundSize: `${data.patternScale || 100}%`,
                 backgroundPosition: 'center',
                 backgroundRepeat: 'repeat',
-                opacity: (data.patternOpacity || 30) / 100,
+                opacity: (data.patternOpacity ?? 30) / 100,
                 mixBlendMode: 'overlay',
                 filter: `brightness(${data.rarityBrightness || 100}%)`,
                 pointerEvents: 'none'
@@ -174,13 +181,13 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
         )
     );
 
-    // Image Overlay Component (for top layer)
-    const ImageOverlay = () => (
+    // 顶层立绘叠层
+    const renderImageOverlay = () => (
         image && imageLayer === 'top' && (
             <div style={{
                 position: 'absolute',
                 inset: 0,
-                zIndex: imageLayerEffect, //Image Overlay z-index Over or Under Effect
+                zIndex: imageLayerEffect,
                 borderRadius: 'inherit',
                 pointerEvents: 'none',
                 display: 'flex',
@@ -219,7 +226,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 }}>
                     <img
                         src={data.bgImage}
-                        alt="Background"
+                        alt="背景图"
                         style={{
                             width: '100%',
                             height: '100%',
@@ -239,18 +246,16 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 </div>
             ))}
 
-            {/* Full Art: Image is background (only if imageLayer is bottom). */}
-            {isFullArt && imageLayer === 'bottom' && (
-                <ImageComponent className={styles.imageContainer} />
-            )}
+            {/* 全画幅：立绘作为背景（当立绘为底层时） */}
+            {isFullArt && imageLayer === 'bottom' && renderImageLayer(styles.imageContainer)}
 
             {/* Header (Name & Level) */}
             <div className={styles.header}>
-                <span style={{ fontFamily: fontFamily || 'Itim', fontWeight: 800, fontSize: '1.2em', textShadow: isFullArt ? '0 2px 4px rgba(0,0,0,0.8)' : 'none' }}>
-                    {name || 'Card Name'}
+                <span style={{ fontFamily: getFontStack(fontFamily), fontWeight: 800, fontSize: '1.2em', textShadow: isFullArt ? '0 2px 4px rgba(0,0,0,0.8)' : 'none' }}>
+                    {name || '卡牌名称'}
                 </span>
                 <span style={{ fontSize: '1.1em', fontWeight: 'bold', textTransform: 'uppercase' }}>
-                    {data.level || 1}
+                    {displayLabel(LEVEL_LABELS, data.level, 1)}
                 </span>
             </div>
 
@@ -272,7 +277,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                     </div>
                     */}
                     <span style={{ marginLeft: '5px', fontSize: '14px', fontWeight: 'bold' }}>
-                        Power {power}
+                        战力 {power}
                     </span>
                 </div>
 
@@ -302,11 +307,11 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                                     }}
                                 />
                             ) : (
-                                <div className={styles.placeholder}>Upload Image</div>
+                                <div className={styles.placeholder}>上传立绘</div>
                             )
                         ) : (
                             // Top mode: Show placeholder (image will be in overlay)
-                            !image && <div className={styles.placeholder}>Upload Image</div>
+                            !image && <div className={styles.placeholder}>上传立绘</div>
                         )}
                     </div>
                 )
@@ -317,7 +322,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
                     <div style={{
                         fontSize: '14px',
-                        fontFamily: fontFamily || 'Itim',
+                        fontFamily: getFontStack(fontFamily),
                         fontWeight: data.typeStyle,
                         color: 'white',
                         backgroundColor: getTypeColor(type),
@@ -333,7 +338,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                         textTransform: 'uppercase',
                         letterSpacing: '1px',
                     }}>
-                        {type} {category}
+                        {displayLabel(TYPE_LABELS, type)} {displayLabel(CATEGORY_LABELS, category)}
                         <span style={{ marginLeft: '6px', display: 'flex' }}>
                             {React.cloneElement(TypeIcons[type] || <HandFist />, { size: 14 })}
                         </span>
@@ -342,7 +347,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                     {role && (
                         <div style={{
                             fontSize: '14px',
-                            fontFamily: fontFamily || 'Itim',
+                            fontFamily: getFontStack(fontFamily),
                             fontWeight: 'bold',
                             color: 'white',
                             backgroundColor: getTypeColor(role),
@@ -358,7 +363,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                             textTransform: 'uppercase',
                             letterSpacing: '1px',
                         }}>
-                            {role}
+                            {displayLabel(ROLE_LABELS, role)}
                             <span style={{ marginLeft: '6px', display: 'flex' }}>
                                 {React.cloneElement(TypeIcons[role] || <Sword />, { size: 14 })}
                             </span>
@@ -369,10 +374,10 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
 
                 <div className={styles.description} >
                     <div style={{
-                        fontFamily: fontFamily || 'Itim',
+                        fontFamily: getFontStack(fontFamily),
                         fontWeight: data.categoryStyle,
                     }}>
-                        {description || 'Card description goes here...'}
+                        {description || '卡牌描述将显示在这里…'}
                     </div>
                 </div>
             </div>
@@ -384,11 +389,11 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 </div>
             ))}
 
-            {/* Card Pattern Overlay - z-index depends on imageLayer */}
-            <PatternOverlay />
+            {/* 卡面纹理叠层 - 层级取决于立绘层级 */}
+            {renderPatternOverlay()}
 
-            {/* Image Overlay (if imageLayer is top) */}
-            <ImageOverlay />
+            {/* 顶层立绘叠层（当立绘为顶层时） */}
+            {renderImageOverlay()}
 
             {/* Holographic Effects Wrapper */}
             {/* Advanced Holographic Layers (from pokemon-cards-css) */}
