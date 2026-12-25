@@ -1,0 +1,22 @@
+卡牌工坊 2.0 · 源码构建说明
+==============================
+
+本文件夹为与上级目录 dist 构建产物对应的可构建源码（GPL-3.0 要求提供对应源码）。
+文件清单：src/、public/、index.html、package.json、package-lock.json、vite.config.js、
+eslint.config.js、LICENSE。完整开发文档见交付工作区 docs/ 目录。
+
+一、重新构建步骤
+1. 安装 Node.js（建议 20.19 及以上；本项目在 v26.15.1 / npm 11.21.3 下构建验证）。
+2. 在本「源码」目录打开终端，依次执行：
+      npm ci
+      npm run lint   （可选，代码检查）
+      npm run build
+3. 构建完成后会生成 dist/ 文件夹；将其内容替换上级目录的 dist/ 即可更新发布包页面。
+   （也可用 npm run dev 启动本地开发服务器，或 npm run preview 预览构建结果。）
+
+二、说明
+- 所有字体（@fontsource Itim / Sriracha / Charm）、全息与卡面纹理均已本地化，构建过程
+  不需要联网下载外部资源（首次 npm ci 需要联网获取 npm 依赖，或使用已缓存的依赖）。
+- 运行时页面不依赖 Node.js；最终用户只需双击上级目录的「启动卡牌工坊.bat」。
+- 源码与构建产物按 GNU GPL-3.0 分发，详见上级目录「许可与声明」文件夹；
+  app/ 完整提交历史位于交付工作区的 app/ 仓库中。

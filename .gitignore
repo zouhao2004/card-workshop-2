@@ -1,0 +1,18 @@
+# Dependencies / build outputs
+node_modules/
+dist/
+dist-ssr/
+release/
+*.local
+*.log
+
+# Local tools & temp
+.tools/
+.tmp/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

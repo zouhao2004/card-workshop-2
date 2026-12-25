@@ -1,0 +1,43 @@
+阶段 5 发布包组成与构建信息（2026-12-25）
+==========================================
+
+一、构建与验收环境
+- 操作系统：Microsoft Windows 11 家庭版 中文版 10.0.26200
+- 硬件：12th Gen Intel(R) Core(TM) i7-12700H（14 核 / 20 逻辑线程），内存 15.8 GB
+- PowerShell：5.1.26100.9711（Windows 10/11 自带）
+- 构建工具：便携 Node v26.15.1 / npm 11.21.3 / Vite 7.3.1 / ESLint 9.39.2
+- 浏览器：工作区内置浏览器（Chromium）、系统 Google Chrome 159.0.8154.113（无头模式冒烟）
+
+二、静态检查与构建（scripts/build-release.ps1）
+- `npm run lint`：通过（0 problems）
+- `npm run build`：成功（约 6.3 s）
+  - dist/index.html 1.94 kB
+  - dist/assets/index-DZM6RPf2.js 601.96 kB（gzip 190.20 kB）
+  - dist/assets/index-CMeum_Xy.css 42.15 kB（gzip 8.71 kB，已内联卡背图标 assets/vite.svg）
+  - dist/assets/gif-BSVSfbUZ.js 11.03 kB（gzip 4.00 kB，动态导入）
+  - 字体 30 个 woff/woff2 文件（@fontsource Itim / Sriracha / Charm）+ 本地纹理 / 示例素材 / gif.worker.js
+  - 仍有单 chunk > 500 kB 提示（Vite 构建警告，非错误）
+- 发布包生成：release/卡牌工坊2.0/
+  - 文件数：198，总大小 35.5 MB（资源管理器 36M）
+  - dist/：94 个文件，19 MB
+  - 源码/：97 个文件，18 MB（src、public、index.html、package.json、package-lock.json、vite.config.js、eslint.config.js、LICENSE、构建说明.txt）
+  - 许可与声明/：44 KB（LICENSE-GPL-3.0.txt、第三方许可与修改声明.md）
+
+三、发布包顶层内容
+- 启动卡牌工坊.bat（185 字节，一键启动）
+- serve.ps1（6,846 字节，PowerShell HttpListener 本地静态服务，仅监听 127.0.0.1）
+- dist/（生产构建产物）
+- 使用说明.txt / 用户手册.md / 发布说明.md
+- 许可与声明/（GPL-3.0 全文与第三方许可及修改声明）
+- 源码/（与 dist 对应的可构建源码及构建说明.txt）
+
+四、关键文件 SHA-256
+- dist/index.html                                    0c62f3740428141a54290b7deeb169018e3e0d8ce82b9410d4d57f695e0e0436
+- 启动卡牌工坊.bat                                  1d68bc7256411ea6f3c112708d64ab89ed039f6551607e7034e9f9c5169d06bd
+- serve.ps1                                          74580ac37d24ffa0758ac9cd76ddad6f09b744b46d6d1907f499254b992b8d93
+- dist/assets/index-DZM6RPf2.js / index-CMeum_Xy.css    见构建输出
+
+五、干净目录验证
+- 将 release/卡牌工坊2.0 整体复制到 .tmp/clean-env/卡牌工坊2.0（无 app/、无 node_modules、无 .tools 便携 Node）
+- 执行 启动卡牌工坊.bat -NoBrowser -Port 17886：首页 200、gif.worker.js 200、vite.svg 200、JS/CSS 加载正常
+- 页面启动后收藏库为空（新源 17886），导出 PNG 201 ms 完成（1200×1800，1,702,291 字节）
