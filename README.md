@@ -69,7 +69,7 @@
 
 ## 下载与运行
 
-1. 前往本仓库的 [Releases](../../releases) 页面，下载最新首版资产 **`card-workshop-2.0.0-win.zip`**（约 34.6 MB）。
+1. 前往本仓库的 [Releases](https://github.com/zouhao2004/card-workshop-2/releases) 页面，下载最新首版资产 **`card-workshop-2.0.0-win.zip`**（约 34.6 MB）。
    - SHA-256：`2e894241e292ed60eed1fffe9d24ecd3c945eb73e55cc031f3ef8f20a8e2d4dd`
 2. 解压后保持 `卡牌工坊2.0` 文件夹完整（`启动卡牌工坊.bat`、`serve.ps1` 与 `dist` 在同一目录）。
 3. 双击 **`启动卡牌工坊.bat`**，等待浏览器自动打开 `http://127.0.0.1:17860/`（若未自动打开，请手动访问该地址）。
