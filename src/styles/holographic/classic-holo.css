@@ -13,7 +13,7 @@
     --bar-bg: hsla(0, 0%, 0%, 1);
 
     background-image:
-        url("https://raw.githubusercontent.com/simeydotme/pokemon-cards-css/main/public/img/foil.webp"),
+        url("/assets/textures/metal.png"),
         repeating-linear-gradient(110deg,
             var(--violet), var(--blue), var(--green), var(--yellow), var(--red),
             var(--violet), var(--blue), var(--green), var(--yellow), var(--red),

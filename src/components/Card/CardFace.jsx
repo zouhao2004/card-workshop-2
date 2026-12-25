@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Sparkles, Zap, Flame, Droplets, Leaf, Skull, Star, HandFist, Sword, Shield, Wand2, Handshake, Target, Snowflake, FlaskConical, Eye, Mountain } from 'lucide-react';
 import styles from './CardStyles.module.css';
 import {
@@ -9,8 +9,10 @@ import {
     displayLabel,
     getFontStack,
 } from '../../i18n/zh';
-
+import { normalizeFraming } from '../../config/template';
 import CardParticles from './CardParticles';
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const TypeIcons = {
     Electric: <Zap size={16} />,
@@ -39,22 +41,32 @@ const getTypeColor = (type) => {
         case 'Grass': return '#44cc00';
         case 'Electric': return '#ffcc00';
         case 'Dark': return '#333';
-        case 'Light': return '#D4AF37'; // Gold
+        case 'Light': return '#D4AF37';
         case 'Cosmic': return '#8000ff';
-        case 'Attack': return '#cc0000'; // Dark Red
-        case 'Defense': return '#0044cc'; // Dark Blue
-        case 'Effect': return '#9900cc'; // Purple
-        case 'Support': return '#00cc66'; // Green
-        case 'Area': return '#ff9900'; // Orange
-        case 'Ice': return '#00ccff'; // Light Blue
-        case 'Poison': return '#006b05ff'; // Purple
-        case 'Psycho': return '#ff00cc'; // Pink
-        case 'Earth': return '#996633'; // Brown
+        case 'Attack': return '#cc0000';
+        case 'Defense': return '#0044cc';
+        case 'Effect': return '#9900cc';
+        case 'Support': return '#00cc66';
+        case 'Area': return '#ff9900';
+        case 'Ice': return '#00ccff';
+        case 'Poison': return '#006b05ff';
+        case 'Psycho': return '#ff00cc';
+        case 'Earth': return '#996633';
         default: return '#999';
     }
 };
 
-export default function CardFace({ data, transformStyle, isBack = false, isExport = false }) {
+export default function CardFace({
+    data,
+    transformStyle,
+    isBack = false,
+    isExport = false,
+    onFramingChange,
+    onFramingDragChange,
+}) {
+    const dragRef = useRef(null);
+    const [isDragging, setIsDragging] = useState(false);
+
     if (isBack) {
         return (
             <div
@@ -76,27 +88,117 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
         description,
         image,
         rarity,
-        imagePos,
         imageLayerEffect,
         fontFamily
     } = data;
-    const layout = data.layout || 'Standard'; // Default to Standard
-    const { x = 0, y = 0, scale = 1, rotate = 0 } = imagePos || {};
-    const { opacity = 1 } = imagePos || {};
-    const { blur = 0 } = imagePos || {};
-
-    // Rarity Class
-    const rarityClass = styles[rarity.toLowerCase()] || styles.standard;
-    // Layout Class (if fullArt, add extra class)
+    const layout = data.layout || 'Standard';
     const isFullArt = layout === 'Full Art';
     const layoutClass = isFullArt ? styles.fullArt : '';
+    const rarityClass = styles[rarity.toLowerCase()] || styles.standard;
 
+    // 立绘构图：新字段 framing 优先，旧工程 JSON 的 imagePos 自动换算
+    const framing = normalizeFraming(data.framing, data.imagePos);
+    const canDrag = Boolean(onFramingChange) && !isExport && Boolean(image);
 
+    const updateFraming = (patch) => {
+        if (onFramingChange) {
+            onFramingChange({ ...framing, ...patch });
+        }
+    };
 
-    // Determine if we need texture (for VMAX feel) 
+    const setDraggingState = (active) => {
+        setIsDragging(active);
+        if (onFramingDragChange) onFramingDragChange(active);
+    };
+
+    const handlePointerDown = (e) => {
+        if (!canDrag) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const el = e.currentTarget;
+        try {
+            el.setPointerCapture(e.pointerId);
+        } catch {
+            // 合成事件或旧浏览器不支持捕获时忽略
+        }
+        const rect = el.getBoundingClientRect();
+        dragRef.current = {
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            startOffsetX: framing.offsetX,
+            startOffsetY: framing.offsetY,
+            width: Math.max(1, rect.width),
+            height: Math.max(1, rect.height),
+        };
+        setDraggingState(true);
+    };
+
+    const handlePointerMove = (e) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== e.pointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const dx = (e.clientX - drag.startX) / drag.width;
+        const dy = (e.clientY - drag.startY) / drag.height;
+        updateFraming({
+            offsetX: clamp(drag.startOffsetX + dx, -1.5, 1.5),
+            offsetY: clamp(drag.startOffsetY + dy, -1.5, 1.5),
+        });
+    };
+
+    const endDrag = (e) => {
+        const drag = dragRef.current;
+        if (!drag) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+        dragRef.current = null;
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        setDraggingState(false);
+    };
+
+    const artTransform = `translate(${framing.offsetX * 100}%, ${framing.offsetY * 100}%) scale(${framing.zoom}) rotate(${framing.rotation}deg)`;
+
+    // 立绘视口：所有布局共用同一渲染，裁剪由视口 overflow 完成，GIF 全部帧共用同一变换
+    const renderArtViewport = (className = '') => {
+        if (!image) return null;
+        return (
+            <div
+                className={`${styles.artViewport} ${className}`.trim()}
+                style={{ cursor: canDrag ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+                onPointerDown={canDrag ? handlePointerDown : undefined}
+                onPointerMove={canDrag ? handlePointerMove : undefined}
+                onPointerUp={canDrag ? endDrag : undefined}
+                onPointerCancel={canDrag ? endDrag : undefined}
+                onLostPointerCapture={canDrag ? endDrag : undefined}
+                onClick={canDrag ? (e) => e.stopPropagation() : undefined}
+                onDragStart={(e) => e.preventDefault()}
+                data-art-viewport="true"
+                data-art-gif={data.imageMeta?.isGif ? 'true' : 'false'}
+            >
+                <img
+                    src={image}
+                    alt={name || '立绘'}
+                    className={styles.artImage}
+                    draggable={false}
+                    style={{
+                        objectFit: framing.fit === 'contain' ? 'contain' : 'cover',
+                        transform: artTransform,
+                        opacity: framing.opacity,
+                        filter: `blur(${framing.blur}px)`,
+                    }}
+                />
+            </div>
+        );
+    };
+
+    // 判断是否需要纹理（VMAX 质感）
     const showTexture = rarity === 'Rainbow' || rarity === 'Gold' || rarity === 'Galaxy' || rarity === 'Radiant';
 
-    // Map rarity to pokemon-cards-css class names
+    // 稀有度对应的 pokemon-cards-css 全息类名
     const holoEffectClass = {
         'Classic': 'classic-holo',
         'Radiant': 'radiant-holo',
@@ -109,7 +211,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
         'Secret': 'secret-rare'
     }[rarity] || '';
 
-    // Card Pattern - Map pattern name to texture file
+    // 卡面纹理映射
     const cardPattern = data.cardPattern || 'none';
     const getPatternUrl = (pattern) => {
         if (pattern === 'none') return null;
@@ -138,30 +240,8 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
     };
 
     const patternUrl = getPatternUrl(cardPattern);
-
-    // Image Layer setting
     const imageLayer = data.imageLayer || 'bottom';
 
-    // 立绘层渲染（保持与上游一致的叠放结构）
-    const renderImageLayer = (className, style = {}) => (
-        image && (
-            <div className={className}>
-                <img
-                    src={image}
-                    alt={name}
-                    className={styles.mainImage}
-                    style={{
-                        transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${rotate}deg)`,
-                        opacity: opacity,
-                        filter: `blur(${blur}px)`,
-                        ...style
-                    }}
-                />
-            </div>
-        )
-    );
-
-    // 卡面纹理叠层
     const renderPatternOverlay = () => (
         patternUrl && (
             <div style={{
@@ -181,31 +261,20 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
         )
     );
 
-    // 顶层立绘叠层
-    const renderImageOverlay = () => (
+    // 顶层立绘叠加层：内部同样使用构图视口，保持与底层 / 全画幅一致的裁剪定位
+    const renderTopArtOverlay = () => (
         image && imageLayer === 'top' && (
             <div style={{
                 position: 'absolute',
                 inset: 0,
                 zIndex: imageLayerEffect,
                 borderRadius: 'inherit',
-                pointerEvents: 'none',
+                pointerEvents: canDrag ? 'auto' : 'none',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
             }}>
-                <img
-                    src={image}
-                    alt={name}
-                    style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${rotate}deg)`,
-                        opacity: opacity,
-                        filter: `blur(${blur}px)`,
-                    }}
-                />
+                {renderArtViewport()}
             </div>
         )
     );
@@ -215,7 +284,7 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
             className={`${styles.card} ${rarityClass} ${layoutClass} ${holoEffectClass} card ${type.toLowerCase()} ${isExport ? '' : 'depth-enhanced depth-shadow'}`}
             style={{ ...transformStyle, overflow: 'hidden' }}
         >
-            {/* Background Image Layer - ล่างสุด */}
+            {/* 背景图层（最底层） */}
             {data.bgImage && (
                 <div style={{
                     position: 'absolute',
@@ -232,51 +301,37 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                             height: '100%',
                             objectFit: 'contain',
                             transform: `translate(${data.bgPos?.x || 0}px, ${data.bgPos?.y || 0}px) scale(${data.bgPos?.scale || 1}) rotate(${data.bgPos?.rotate || 0}deg)`,
-                            opacity: data.bgPos?.opacity || 1,
+                            opacity: data.bgPos?.opacity ?? 1,
                             filter: `blur(${data.bgPos?.blur || 0}px)`
                         }}
                     />
                 </div>
             )}
 
-            {/* Stickers: Back Layer (Behind Main Image) */}
+            {/* 贴纸：后层（立绘之后） */}
             {data.stickers?.filter(s => s.layer === 'back').map(s => (
                 <div key={s.id} style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img src={s.src} style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
+                    <img src={s.src} alt="贴纸" style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
                 </div>
             ))}
 
-            {/* 全画幅：立绘作为背景（当立绘为底层时） */}
-            {isFullArt && imageLayer === 'bottom' && renderImageLayer(styles.imageContainer)}
+            {/* 全画幅：立绘铺满卡面（立绘为底层时） */}
+            {isFullArt && imageLayer === 'bottom' && renderArtViewport(styles.imageContainer)}
 
-            {/* Header (Name & Level) */}
+            {/* 卡头（名称与等级） */}
             <div className={styles.header}>
                 <span style={{ fontFamily: getFontStack(fontFamily), fontWeight: 800, fontSize: '1.2em', textShadow: isFullArt ? '0 2px 4px rgba(0,0,0,0.8)' : 'none' }}>
                     {name || '卡牌名称'}
                 </span>
-                <span style={{ fontSize: '1.1em', fontWeight: 'bold', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '1.1em', fontWeight: 'bold' }}>
                     {displayLabel(LEVEL_LABELS, data.level, 1)}
                 </span>
             </div>
 
-            {/* Sub Header (Stats & Stars) */}
+            {/* 副标题（战力与星级） */}
             <div className={styles.subHeader}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    {/* Role Icon */}
-                    {/*
-                    {role && (
-                        <div className={styles.typeIcon} style={{ width: '25px', height: '25px', background: getTypeColor(role) }}>
-                            {React.cloneElement(TypeIcons[role] || TypeIcons.Attack, { size: 20 })}
-                        </div>
-                    )}
-                    */}
-                    {/* Type Icon */}
-                    {/*
-                    <div className={styles.typeIcon} style={{ width: '25px', height: '25px', background: getTypeColor(type) }}>
-                        {React.cloneElement(TypeIcons[type] || TypeIcons.Normal, { size: 20 })}
-                    </div>
-                    */}
-                    <span style={{ marginLeft: '5px', fontSize: '14px', fontWeight: 'bold' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ marginLeft: '8px', fontSize: '0.875em', fontWeight: 'bold' }}>
                         战力 {power}
                     </span>
                 </div>
@@ -288,40 +343,22 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 </div>
             </div>
 
+            {/* 标准版式：立绘画框 */}
+            {!isFullArt && (
+                <div className={styles.imageContainer}>
+                    {imageLayer === 'bottom' ? (
+                        image ? renderArtViewport() : <div className={styles.placeholder}>上传立绘</div>
+                    ) : (
+                        !image && <div className={styles.placeholder}>上传立绘</div>
+                    )}
+                </div>
+            )}
 
-            {/* Standard Layout: Image Container - Always show for proper layout */}
-            {
-                !isFullArt && (
-                    <div className={styles.imageContainer}>
-                        {imageLayer === 'bottom' ? (
-                            // Bottom mode: Show image in container
-                            image ? (
-                                <img
-                                    src={image}
-                                    alt={name}
-                                    className={styles.mainImage}
-                                    style={{
-                                        transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${rotate}deg)`,
-                                        opacity: opacity,
-                                        filter: `blur(${blur}px)`,
-                                    }}
-                                />
-                            ) : (
-                                <div className={styles.placeholder}>上传立绘</div>
-                            )
-                        ) : (
-                            // Top mode: Show placeholder (image will be in overlay)
-                            !image && <div className={styles.placeholder}>上传立绘</div>
-                        )}
-                    </div>
-                )
-            }
-
-
+            {/* 信息区 */}
             <div className={styles.details}>
-                <div style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', gap: '9px', marginBottom: '9px' }}>
                     <div style={{
-                        fontSize: '14px',
+                        fontSize: '0.875em',
                         fontFamily: getFontStack(fontFamily),
                         fontWeight: data.typeStyle,
                         color: 'white',
@@ -330,23 +367,22 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                         alignItems: 'center',
                         display: 'flex',
                         justifyContent: 'center',
-                        padding: '0 12px',
-                        height: '24px',
-                        borderRadius: '12px',
+                        padding: '0 18px',
+                        height: '36px',
+                        borderRadius: '18px',
                         textShadow: '0 1px 2px rgba(0,0,0,0.5)',
                         opacity: 0.9,
-                        textTransform: 'uppercase',
-                        letterSpacing: '1px',
+                        letterSpacing: '1.5px',
                     }}>
                         {displayLabel(TYPE_LABELS, type)} {displayLabel(CATEGORY_LABELS, category)}
-                        <span style={{ marginLeft: '6px', display: 'flex' }}>
-                            {React.cloneElement(TypeIcons[type] || <HandFist />, { size: 14 })}
+                        <span style={{ marginLeft: '9px', display: 'flex' }}>
+                            {React.cloneElement(TypeIcons[type] || <HandFist />, { size: 21 })}
                         </span>
                     </div>
 
                     {role && (
                         <div style={{
-                            fontSize: '14px',
+                            fontSize: '0.875em',
                             fontFamily: getFontStack(fontFamily),
                             fontWeight: 'bold',
                             color: 'white',
@@ -355,24 +391,22 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                             alignItems: 'center',
                             display: 'flex',
                             justifyContent: 'center',
-                            padding: '0 12px',
-                            height: '24px',
-                            minWidth: '80px',
-                            borderRadius: '12px',
+                            padding: '0 18px',
+                            height: '36px',
+                            minWidth: '120px',
+                            borderRadius: '18px',
                             textShadow: '0 1px 2px rgba(0,0,0,0.5)',
-                            textTransform: 'uppercase',
-                            letterSpacing: '1px',
+                            letterSpacing: '1.5px',
                         }}>
                             {displayLabel(ROLE_LABELS, role)}
-                            <span style={{ marginLeft: '6px', display: 'flex' }}>
-                                {React.cloneElement(TypeIcons[role] || <Sword />, { size: 14 })}
+                            <span style={{ marginLeft: '9px', display: 'flex' }}>
+                                {React.cloneElement(TypeIcons[role] || <Sword />, { size: 21 })}
                             </span>
                         </div>
                     )}
                 </div>
 
-
-                <div className={styles.description} >
+                <div className={styles.description}>
                     <div style={{
                         fontFamily: getFontStack(fontFamily),
                         fontWeight: data.categoryStyle,
@@ -382,73 +416,54 @@ export default function CardFace({ data, transformStyle, isBack = false, isExpor
                 </div>
             </div>
 
-            {/* Stickers: Under Effect Layer (Over Text/Image but under Holographic) */}
+            {/* 贴纸：中层（文字 / 立绘之上、全息之下） */}
             {data.stickers?.filter(s => s.layer === 'under_effect').map(s => (
                 <div key={s.id} style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img src={s.src} style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
+                    <img src={s.src} alt="贴纸" style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
                 </div>
             ))}
 
-            {/* 卡面纹理叠层 - 层级取决于立绘层级 */}
+            {/* 卡面纹理叠层 */}
             {renderPatternOverlay()}
 
-            {/* 顶层立绘叠层（当立绘为顶层时） */}
-            {renderImageOverlay()}
+            {/* 顶层立绘叠层 */}
+            {renderTopArtOverlay()}
 
-            {/* Holographic Effects Wrapper */}
-            {/* Advanced Holographic Layers (from pokemon-cards-css) */}
-            {
-                <div className="card__shine" style={{
-                    filter: `brightness(${data.rarityBrightness || 100}%)`,
-                    ...(data.enableEffect === false ? { animation: 'none' } : {})
-                }} />
-            }
-
-            {/*
-            <div className="card__glare" style={{
+            {/* 全息效果（pokemon-cards-css） */}
+            <div className="card__shine" style={{
                 filter: `brightness(${data.rarityBrightness || 100}%)`,
                 ...(data.enableEffect === false ? { animation: 'none' } : {})
             }} />
-            */}
 
-            {/* Legacy Visual Effects Overlays */}
-
+            {/* 旧版全息叠层 */}
             <div className={styles.holoOverlay} style={{
                 filter: `brightness(${data.rarityBrightness || 100}%)`,
                 ...(data.enableEffect === false ? { animation: 'none' } : {})
             }} />
 
-            {/* Texture Overlay (VMAX fingerprint style) */}
-            {
-                (showTexture || isFullArt) && (
-                    <div className={styles.texture} style={{ filter: `brightness(${data.rarityBrightness || 100}%)` }} />
-                )
-            }
+            {/* 纹理叠层（VMAX 质感） */}
+            {(showTexture || isFullArt) && (
+                <div className={styles.texture} style={{ filter: `brightness(${data.rarityBrightness || 100}%)` }} />
+            )}
 
-            {
-                (rarity === 'Rainbow' || rarity === 'Gold' || rarity === 'Galaxy' || rarity === 'Cosmos') && (
-                    <div className={styles.sparkles} style={{
-                        filter: `brightness(${data.rarityBrightness || 100}%)`,
-                        ...(data.enableEffect === false ? { animation: 'none' } : {})
-                    }} />
-                )
-            }
+            {(rarity === 'Rainbow' || rarity === 'Gold' || rarity === 'Galaxy' || rarity === 'Cosmos') && (
+                <div className={styles.sparkles} style={{
+                    filter: `brightness(${data.rarityBrightness || 100}%)`,
+                    ...(data.enableEffect === false ? { animation: 'none' } : {})
+                }} />
+            )}
 
-            {/* Particle Effects (Galaxy/Cosmos) */}
-            {
-                data.enableEffect !== false && (rarity === 'Galaxy' || rarity === 'Cosmos') && (
-                    <CardParticles rarity={rarity} />
-                )
-            }
+            {/* 粒子效果（星云 / 宇宙） */}
+            {data.enableEffect !== false && (rarity === 'Galaxy' || rarity === 'Cosmos') && (
+                <CardParticles rarity={rarity} />
+            )}
 
-
-            {/* Stickers: Over Effect Layer (Topmost) */}
+            {/* 贴纸：顶层 */}
             {data.stickers?.filter(s => s.layer === 'over_effect').map(s => (
                 <div key={s.id} style={{ position: 'absolute', inset: 0, zIndex: 50, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <img src={s.src} style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
+                    <img src={s.src} alt="贴纸" style={{ transform: `translate(${s.x}px, ${s.y}px) scale(${s.scale}) rotate(${s.rotate}deg)`, opacity: s.opacity, maxWidth: 'none' }} />
                 </div>
             ))}
-
-        </div >
+        </div>
     );
 }

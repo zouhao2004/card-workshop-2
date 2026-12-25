@@ -22,10 +22,31 @@ import {
     STICKER_LAYER_LABELS,
     TYPE_LABELS,
 } from '../../i18n/zh';
+import {
+    ART_ACCEPT,
+    DEFAULT_FRAMING,
+    MAX_ART_FILE_BYTES,
+    MAX_ART_FILE_MB,
+    getImageMeta,
+    migrateCardData,
+    normalizeFraming,
+} from '../../config/template';
 
 export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setCardY, exportCard }) {
 
     const [activeStickerId, setActiveStickerId] = React.useState(null);
+    const [imageError, setImageError] = React.useState('');
+    const [imageLoading, setImageLoading] = React.useState(false);
+
+    const framing = normalizeFraming(data.framing, data.imagePos);
+    const imageMeta = getImageMeta(data);
+
+    const updateFraming = (patch) => {
+        setData(prev => ({
+            ...prev,
+            framing: normalizeFraming({ ...normalizeFraming(prev.framing, prev.imagePos), ...patch }),
+        }));
+    };
 
     // ==============================
     // 贴纸管理
@@ -87,30 +108,84 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
     // ==============================
     // 立绘与背景
     // ==============================
-    const handleImageUpload = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setData(prev => ({ ...prev, image: reader.result }));
-            };
-            reader.readAsDataURL(file);
+    const readFileAsDataURL = (file) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('读取文件失败'));
+        reader.readAsDataURL(file);
+    });
+
+    const decodeImageFile = (file) => new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            const info = { width: img.naturalWidth, height: img.naturalHeight };
+            URL.revokeObjectURL(url);
+            if (!info.width || !info.height) {
+                reject(new Error('图片尺寸无效'));
+            } else {
+                resolve(info);
+            }
+        };
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('图片解码失败'));
+        };
+        img.src = url;
+    });
+
+    const handleImageUpload = async (e) => {
+        const input = e.target;
+        const file = input.files && input.files[0];
+        if (!file) return;
+        setImageError('');
+        const lowerName = (file.name || '').toLowerCase();
+        const extIsGif = lowerName.endsWith('.gif');
+        const extIsPng = lowerName.endsWith('.png');
+        const typeIsGif = file.type === 'image/gif';
+        const typeIsPng = file.type === 'image/png';
+        const typeIsEmpty = !file.type;
+        if (!(typeIsGif || typeIsPng || (typeIsEmpty && (extIsGif || extIsPng)))) {
+            setImageError('仅支持 PNG 或 GIF 格式的立绘文件，请重新选择。');
+            input.value = '';
+            return;
+        }
+        if (file.size > MAX_ART_FILE_BYTES) {
+            setImageError(`立绘文件过大（${(file.size / 1024 / 1024).toFixed(1)} MB），单文件上限 ${MAX_ART_FILE_MB} MB，请压缩后重试。`);
+            input.value = '';
+            return;
+        }
+        setImageLoading(true);
+        try {
+            const info = await decodeImageFile(file);
+            const dataUrl = await readFileAsDataURL(file);
+            const isGif = typeIsGif || extIsGif;
+            setData(prev => ({
+                ...prev,
+                image: dataUrl,
+                imageMeta: {
+                    fileName: file.name,
+                    fileType: isGif ? 'image/gif' : 'image/png',
+                    width: info.width,
+                    height: info.height,
+                    isGif,
+                    size: file.size,
+                },
+                framing: { ...DEFAULT_FRAMING },
+            }));
+            setActiveStickerId(null);
+        } catch (error) {
+            console.error('读取立绘失败：', error);
+            setImageError('立绘图片无法解码，请确认文件完整且为有效的 PNG / GIF。');
+        } finally {
+            setImageLoading(false);
+            input.value = '';
         }
     };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setData(prev => ({ ...prev, [name]: value }));
-    };
-
-    const handlePosChange = (name, value) => {
-        setData(prev => ({
-            ...prev,
-            imagePos: {
-                ...prev.imagePos,
-                [name]: parseFloat(value)
-            }
-        }));
     };
 
     const handleBGUpload = (e) => {
@@ -135,7 +210,13 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
     };
 
     const removeImage = () => {
-        setData(prev => ({ ...prev, image: null }));
+        setImageError('');
+        setData(prev => ({
+            ...prev,
+            image: null,
+            imageMeta: null,
+            framing: { ...DEFAULT_FRAMING },
+        }));
     };
 
     const removeBG = () => {
@@ -167,12 +248,7 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
                 try {
                     const importedData = JSON.parse(e.target.result);
                     if (importedData && typeof importedData === 'object') {
-                        setData(prev => ({
-                            ...prev,
-                            ...importedData,
-                            stickers: Array.isArray(importedData.stickers) ? importedData.stickers : (prev.stickers || []),
-                            role: importedData.role || prev.role || 'Attack',
-                        }));
+                        setData(prev => migrateCardData(importedData, prev));
                         setActiveStickerId(null);
                     }
                 } catch (error) {
@@ -402,49 +478,76 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
                             {data.image && <button onClick={removeImage} style={{ fontSize: '0.8em', color: '#ff6b6b' }}>移除 🗑️</button>}
                         </div>
                         <div style={{ position: 'relative' }}>
-                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }}>{data.image ? '更换立绘' : '上传立绘'}</button>
-                            <input type="file" accept="image/*" aria-label="上传主立绘" onChange={handleImageUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
+                            <button style={{ width: '100%', padding: '6px', fontSize: '0.9em' }} disabled={imageLoading}>{imageLoading ? '正在读取立绘…' : data.image ? '更换立绘' : '上传立绘'}</button>
+                            <input type="file" accept={ART_ACCEPT} aria-label="上传主立绘（PNG 或 GIF）" onChange={handleImageUpload} style={{ opacity: 0, position: 'absolute', inset: 0, cursor: 'pointer' }} />
                         </div>
+                        <p style={{ margin: '6px 0 0', fontSize: '0.78em', color: '#aaa', lineHeight: 1.5 }}>
+                            支持 PNG / GIF，任意宽高比，单文件不超过 {MAX_ART_FILE_MB} MB；GIF 全部帧共用同一构图。
+                        </p>
+                        {imageMeta && (
+                            <p style={{ margin: '4px 0 0', fontSize: '0.78em', color: '#9ad0ff' }}>
+                                {imageMeta.isGif ? 'GIF 动图' : 'PNG 图片'}
+                                {imageMeta.width && imageMeta.height ? ` · ${imageMeta.width}×${imageMeta.height}` : ''}
+                                {imageMeta.fileName ? ` · ${imageMeta.fileName}` : ''}
+                            </p>
+                        )}
+                        {imageError && (
+                            <p role="alert" style={{ margin: '6px 0 0', fontSize: '0.8em', color: '#ff8a8a', lineHeight: 1.5 }}>
+                                {imageError}
+                            </p>
+                        )}
                     </div>
 
-                    {/* 立绘位置控制 */}
+                    {/* 立绘构图与图层 */}
                     {data.image && (
                         <div className="control-group" style={{ background: '#2a2a2a', padding: '8px', borderRadius: '4px', border: '1px solid #444' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                                <label style={{ margin: 0, fontSize: '0.9em', fontWeight: 'bold' }}>立绘构图（2:3 模板）</label>
+                                <button type="button" onClick={() => updateFraming(DEFAULT_FRAMING)} style={{ fontSize: '0.78em', padding: '2px 8px' }}>重置构图</button>
+                            </div>
+                            <p style={{ margin: '0 0 8px', fontSize: '0.78em', color: '#aaa', lineHeight: 1.5 }}>
+                                直接在卡面的立绘上拖动即可定位；下方滑杆可调整缩放与旋转。裁剪由模板画框完成。
+                            </p>
+
                             <div style={{ marginBottom: '8px' }}>
+                                <label style={{ fontSize: '0.9em' }}>适配方式</label>
+                                <select
+                                    name="framingFit"
+                                    value={framing.fit}
+                                    onChange={(e) => updateFraming({ fit: e.target.value })}
+                                    style={{ width: '100%' }}
+                                    aria-label="立绘适配方式"
+                                >
+                                    <option value="cover">填充画框并裁剪（推荐）</option>
+                                    <option value="contain">完整显示（不裁剪）</option>
+                                </select>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 64px', gap: '6px', alignItems: 'center', marginBottom: '4px' }}>
+                                <span style={{ fontSize: '0.8em' }}>缩放</span>
+                                <input type="range" min="0.25" max="5" step="0.05" value={framing.zoom} onChange={(e) => updateFraming({ zoom: e.target.value })} aria-label="立绘缩放" />
+                                <input type="number" min="0.25" max="5" step="0.05" value={Number(framing.zoom.toFixed(2))} onChange={(e) => updateFraming({ zoom: e.target.value })} style={{ width: '100%', padding: '2px' }} aria-label="立绘缩放数值" />
+
+                                <span style={{ fontSize: '0.8em' }}>旋转</span>
+                                <input type="range" min="-180" max="180" step="1" value={framing.rotation} onChange={(e) => updateFraming({ rotation: e.target.value })} aria-label="立绘旋转" />
+                                <input type="number" min="-180" max="180" step="1" value={Math.round(framing.rotation)} onChange={(e) => updateFraming({ rotation: e.target.value })} style={{ width: '100%', padding: '2px' }} aria-label="立绘旋转数值" />
+
+                                <span style={{ fontSize: '0.8em' }}>透明</span>
+                                <input type="range" min="0" max="1" step="0.05" value={framing.opacity} onChange={(e) => updateFraming({ opacity: e.target.value })} aria-label="立绘透明度" />
+                                <input type="number" min="0" max="1" step="0.05" value={Number(framing.opacity.toFixed(2))} onChange={(e) => updateFraming({ opacity: e.target.value })} style={{ width: '100%', padding: '2px' }} aria-label="立绘透明度数值" />
+
+                                <span style={{ fontSize: '0.8em' }}>模糊</span>
+                                <input type="range" min="0" max="10" step="0.5" value={framing.blur} onChange={(e) => updateFraming({ blur: e.target.value })} aria-label="立绘模糊" />
+                                <input type="number" min="0" max="10" step="0.5" value={framing.blur} onChange={(e) => updateFraming({ blur: e.target.value })} style={{ width: '100%', padding: '2px' }} aria-label="立绘模糊数值" />
+                            </div>
+
+                            <div style={{ marginTop: '8px' }}>
                                 <label style={{ fontSize: '0.9em' }}>图层顺序</label>
                                 <select name="imageLayer" value={data.imageLayer || 'bottom'} onChange={handleChange} style={{ width: '100%' }}>
                                     {Object.keys(IMAGE_LAYER_LABELS).map(value => (
                                         <option key={value} value={value}>{IMAGE_LAYER_LABELS[value]}</option>
                                     ))}
                                 </select>
-                            </div>
-
-                            <label style={{ fontSize: '0.9em', fontWeight: 'bold', display: 'block', marginBottom: '4px' }}>位置与滤镜</label>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 60px auto', gap: '4px', alignItems: 'center', marginBottom: '4px' }}>
-                                <span style={{ fontSize: '0.8em' }}>X</span>
-                                <input type="range" min="-1000" max="1000" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} aria-label="立绘横向位置" />
-                                <input type="number" value={data.imagePos.x} onChange={(e) => handlePosChange('x', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘横向位置数值" />
-                                <button onClick={() => handlePosChange('x', 0)} aria-label="重置横向位置" title="重置横向位置">⟳</button>
-
-                                <span style={{ fontSize: '0.8em' }}>Y</span>
-                                <input type="range" min="-1000" max="1000" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} aria-label="立绘纵向位置" />
-                                <input type="number" value={data.imagePos.y} onChange={(e) => handlePosChange('y', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘纵向位置数值" />
-                                <button onClick={() => handlePosChange('y', 0)} aria-label="重置纵向位置" title="重置纵向位置">⟳</button>
-
-                                <span style={{ fontSize: '0.8em' }}>缩放</span>
-                                <input type="range" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} aria-label="立绘缩放" />
-                                <input type="number" min="0.1" max="10" step="0.1" value={data.imagePos.scale} onChange={(e) => handlePosChange('scale', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘缩放数值" />
-                                <button onClick={() => handlePosChange('scale', 1)} aria-label="重置立绘缩放" title="重置立绘缩放">⟳</button>
-
-                                <span style={{ fontSize: '0.8em' }}>旋转</span>
-                                <input type="range" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} aria-label="立绘旋转" />
-                                <input type="number" min="-180" max="180" value={data.imagePos.rotate} onChange={(e) => handlePosChange('rotate', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘旋转数值" />
-                                <button onClick={() => handlePosChange('rotate', 0)} aria-label="重置立绘旋转" title="重置立绘旋转">⟳</button>
-
-                                <span style={{ fontSize: '0.8em' }}>透明</span>
-                                <input type="range" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} aria-label="立绘透明度" />
-                                <input type="number" min="0" max="1" step="0.1" value={data.imagePos.opacity} onChange={(e) => handlePosChange('opacity', e.target.value)} style={{ width: '100%', padding: '2px' }} aria-label="立绘透明度数值" />
-                                <button onClick={() => handlePosChange('opacity', 1)} aria-label="重置立绘透明度" title="重置立绘透明度">⟳</button>
                             </div>
                         </div>
                     )}
@@ -544,10 +647,10 @@ export default function ControlPanel({ data, setData, zoom, setZoom, cardY, setC
                             </div>
                             <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px', alignItems: 'center' }}>
                                 <span style={{ fontSize: '0.8em' }}>X</span>
-                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).x} onChange={(e) => handleStickerUpdate(activeStickerId, 'x', Number(e.target.value))} aria-label="贴纸横向位置" />
+                                <input type="range" min="-450" max="450" value={data.stickers.find(s => s.id === activeStickerId).x} onChange={(e) => handleStickerUpdate(activeStickerId, 'x', Number(e.target.value))} aria-label="贴纸横向位置" />
 
                                 <span style={{ fontSize: '0.8em' }}>Y</span>
-                                <input type="range" min="-300" max="300" value={data.stickers.find(s => s.id === activeStickerId).y} onChange={(e) => handleStickerUpdate(activeStickerId, 'y', Number(e.target.value))} aria-label="贴纸纵向位置" />
+                                <input type="range" min="-450" max="450" value={data.stickers.find(s => s.id === activeStickerId).y} onChange={(e) => handleStickerUpdate(activeStickerId, 'y', Number(e.target.value))} aria-label="贴纸纵向位置" />
 
                                 <span style={{ fontSize: '0.8em' }}>缩放</span>
                                 <input type="range" min="0.1" max="5" step="0.1" value={data.stickers.find(s => s.id === activeStickerId).scale} onChange={(e) => handleStickerUpdate(activeStickerId, 'scale', Number(e.target.value))} aria-label="贴纸缩放" />

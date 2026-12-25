@@ -4,8 +4,9 @@ import { motion as Motion } from 'framer-motion';
 import CardFace from './CardFace';
 import styles from './CardStyles.module.css';
 
-const Card3D = ({ data, globalScale = 1 }) => {
+const Card3D = ({ data, globalScale = 1, onFramingChange }) => {
     const [isFlipped, setIsFlipped] = useState(false);
+    const [isArtDragging, setIsArtDragging] = useState(false);
     const [parallax, setParallax] = useState({
         mx: 50,
         my: 50,
@@ -85,8 +86,8 @@ const Card3D = ({ data, globalScale = 1 }) => {
                 damping: 20,
                 duration: 0.5
             }}
-            whileHover={{ scale: globalScale * 1.05, zIndex: 10 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={isArtDragging ? undefined : { scale: globalScale * 1.05, zIndex: 10 }}
+            whileTap={isArtDragging ? undefined : { scale: 0.95 }}
             style={{
                 transformOrigin: 'center center',
                 display: 'inline-block',
@@ -100,7 +101,7 @@ const Card3D = ({ data, globalScale = 1 }) => {
                 className={styles.cardWrapper}
                 perspective={1000}
                 glareEnable={false}
-                tiltEnable={true}
+                tiltEnable={!isArtDragging}
                 tiltMaxAngleX={15}
                 tiltMaxAngleY={15}
                 scale={1}
@@ -128,7 +129,13 @@ const Card3D = ({ data, globalScale = 1 }) => {
                         inset: 0,
                         transform: 'translateZ(1px)'
                     }}>
-                        <CardFace data={data} transformStyle={faceStyle} isBack={false} />
+                        <CardFace
+                            data={data}
+                            transformStyle={faceStyle}
+                            isBack={false}
+                            onFramingChange={onFramingChange}
+                            onFramingDragChange={setIsArtDragging}
+                        />
                     </div>
 
                     {/* Back */}

@@ -3,12 +3,13 @@ import Card3D from './components/Card/Card3D';
 import ControlPanel from './components/Editor/ControlPanel';
 import { toPng } from 'html-to-image';
 import CardFace from './components/Card/CardFace'; // 导出用卡面
+import { CARD_TEMPLATE, DEFAULT_FRAMING, normalizeFraming } from './config/template';
 
 /**
  * App 组件
  *
- * 应用入口：管理卡牌数据状态（文字、数值、立绘、背景、图层、纹理、贴纸），
- * 负责 3D 预览、PNG 导出与侧边控制面板。默认文案与界面均为简体中文。
+ * 应用入口：管理卡牌数据状态（文字、数值、立绘、背景、图层、纹理、贴纸、构图），
+ * 负责 3D 预览、PNG 导出与侧边控制面板。模板逻辑尺寸 600×900（2:3），默认 2x 导出 1200×1800。
  */
 function App() {
   const cardRef = useRef(null);
@@ -28,7 +29,8 @@ function App() {
     imageLayer: 'top',
     description: '传说中毛茸茸的猫咪，身上闪烁着如千颗太阳般的光辉。',
     image: null,
-    imagePos: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, blur: 0 },
+    imageMeta: null,
+    framing: { ...DEFAULT_FRAMING },
     bgImage: null,
     bgPos: { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1, blur: 0 },
     rarityBrightness: 100,
@@ -43,9 +45,20 @@ function App() {
   });
 
   const [isFlipped, setIsFlipped] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(() => {
+    if (typeof window === 'undefined') return 1;
+    const fitted = (window.innerHeight - 200) / CARD_TEMPLATE.height;
+    return Number(Math.min(1, Math.max(0.5, fitted)).toFixed(2));
+  });
   const [cardY, setCardY] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+
+  const updateFraming = (patch) => {
+    setCardData(prev => ({
+      ...prev,
+      framing: normalizeFraming({ ...normalizeFraming(prev.framing, prev.imagePos), ...patch }),
+    }));
+  };
 
   const exportCard = async () => {
     if (cardRef.current === null) {
@@ -55,7 +68,7 @@ function App() {
     try {
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
-        pixelRatio: 2,
+        pixelRatio: CARD_TEMPLATE.exportPixelRatio,
         backgroundColor: 'transparent',
       });
 
@@ -104,9 +117,12 @@ function App() {
       overflow: 'hidden',
       background: 'transparent'
     }}>
-      {/* 导出隐藏容器（平面版） */}
+      {/* 导出隐藏容器（平面版，逻辑 600×900） */}
       <div style={{ position: 'absolute', left: '-9999px', top: 0 }}>
-        <div ref={cardRef} style={{ width: '400px', height: '640px', ...exportStyle }}>
+        <div
+          ref={cardRef}
+          style={{ width: `${CARD_TEMPLATE.width}px`, height: `${CARD_TEMPLATE.height}px`, ...exportStyle }}
+        >
           <CardFace data={cardData} transformStyle={exportStyle} isBack={isFlipped} isExport={true} />
         </div>
       </div>
@@ -157,6 +173,7 @@ function App() {
             isFlipped={isFlipped}
             globalScale={zoom}
             isAnimating={isAnimating}
+            onFramingChange={updateFraming}
           />
         </div>
 
@@ -196,6 +213,7 @@ function App() {
           <ControlPanel
             data={cardData}
             setData={setCardData}
+            onFramingChange={updateFraming}
             isFlipped={isFlipped}
             setIsFlipped={setIsFlipped}
             zoom={zoom}

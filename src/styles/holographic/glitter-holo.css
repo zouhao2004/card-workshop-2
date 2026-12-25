@@ -6,7 +6,7 @@
 .card.glitter-holo .card__shine {
     --space: 5%;
     --angle: 133deg;
-    --img: url("https://raw.githubusercontent.com/simeydotme/pokemon-cards-css/main/public/img/foil.webp");
+    --img: url("/assets/textures/metal.png");
     /* Using working foil texture */
 
     background-image:

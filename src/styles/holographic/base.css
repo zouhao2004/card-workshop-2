@@ -6,7 +6,7 @@
 
 :root {
     /* Card dimensions */
-    --card-aspect: 0.718;
+    --card-aspect: 0.6667;
     --card-radius: 4.55% / 3.5%;
     --card-edge: hsl(47, 100%, 78%);
     --card-back: hsl(205, 100%, 25%);
@@ -40,8 +40,8 @@
     --card-opacity: 0.8;
 
     /* New Effect Textures */
-    --glitter-texture: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/glitter.png");
-    --sparkles-texture: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/sparkles.webp");
+    --glitter-texture: url("/assets/textures/glitter.png");
+    --sparkles-texture: url("/assets/textures/glitter.png");
 }
 
 /* Type-specific glow colors */
@@ -133,7 +133,7 @@
     background-position: center;
 
     /* Foil/Grain Texture Overlay */
-    background-image: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/foil.webp");
+    background-image: url("/assets/textures/grain.webp");
     background-blend-mode: soft-light;
 
     filter: brightness(calc((var(--pointer-from-center) * 0.2) + 0.8)) contrast(2.5) saturate(0.8);
