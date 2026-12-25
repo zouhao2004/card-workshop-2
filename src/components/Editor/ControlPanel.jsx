@@ -34,7 +34,24 @@ import {
     sanitizeFileName,
 } from '../../config/template';
 
-export default function ControlPanel({ data, setData, isDirty = false, onMarkClean, zoom, setZoom, cardY, setCardY, exportCard, exportGif }) {
+export default function ControlPanel({
+    data,
+    setData,
+    isDirty = false,
+    onMarkClean,
+    zoom,
+    setZoom,
+    cardY,
+    setCardY,
+    exportCard,
+    exportGif,
+    collectionEdit = null,
+    collectionExists = false,
+    onAddToCollection,
+    onUpdateOriginal,
+    onSaveAsNew,
+    onCancelEdit,
+}) {
 
     const [activeStickerId, setActiveStickerId] = React.useState(null);
     const [imageError, setImageError] = React.useState('');
@@ -44,6 +61,9 @@ export default function ControlPanel({ data, setData, isDirty = false, onMarkCle
     const [exportProgress, setExportProgress] = React.useState(null);
     const [exportMessage, setExportMessage] = React.useState('');
     const [exportError, setExportError] = React.useState('');
+    const [collectionBusy, setCollectionBusy] = React.useState(false);
+    const [collectionMessage, setCollectionMessage] = React.useState('');
+    const [collectionError, setCollectionError] = React.useState('');
 
     const framing = normalizeFraming(data.framing, data.imagePos);
     const imageMeta = getImageMeta(data);
@@ -319,6 +339,59 @@ export default function ControlPanel({ data, setData, isDirty = false, onMarkCle
         }
     };
 
+    // ==============================
+    // 收藏库操作
+    // ==============================
+    const handleCollectionAdd = async () => {
+        if (collectionBusy || exportBusy || !onAddToCollection) return;
+        setCollectionBusy(true);
+        setCollectionError('');
+        setCollectionMessage('');
+        try {
+            const result = await onAddToCollection();
+            if (result?.updated) {
+                setCollectionMessage(`已更新收藏「${result.title}」，可在「收藏库」查看。`);
+            } else {
+                setCollectionMessage(`已加入收藏「${result?.title || data.name || '未命名卡牌'}」，可在「收藏库」查看。`);
+            }
+        } catch (error) {
+            console.error('加入收藏失败：', error);
+            setCollectionError(error?.message || '加入收藏失败，请稍后重试。');
+        } finally {
+            setCollectionBusy(false);
+        }
+    };
+
+    const handleCollectionUpdate = async () => {
+        if (collectionBusy || exportBusy || !onUpdateOriginal) return;
+        setCollectionBusy(true);
+        setCollectionError('');
+        setCollectionMessage('');
+        try {
+            await onUpdateOriginal();
+        } catch (error) {
+            console.error('更新原卡失败：', error);
+            setCollectionError(error?.message || '更新原卡失败，请稍后重试。');
+        } finally {
+            setCollectionBusy(false);
+        }
+    };
+
+    const handleCollectionSaveNew = async () => {
+        if (collectionBusy || exportBusy || !onSaveAsNew) return;
+        setCollectionBusy(true);
+        setCollectionError('');
+        setCollectionMessage('');
+        try {
+            await onSaveAsNew();
+        } catch (error) {
+            console.error('另存为新卡失败：', error);
+            setCollectionError(error?.message || '另存为新卡失败，请稍后重试。');
+        } finally {
+            setCollectionBusy(false);
+        }
+    };
+
     // 样式
     const sectionStyle = { marginBottom: '10px', border: '1px solid #444', borderRadius: '6px', overflow: 'hidden', background: '#222' };
     const summaryStyle = { padding: '10px', background: '#333', cursor: 'pointer', fontWeight: 'bold', userSelect: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
@@ -384,6 +457,63 @@ export default function ControlPanel({ data, setData, isDirty = false, onMarkCle
                     <div role="alert" style={{ gridColumn: 'span 2', fontSize: '0.8em', color: '#ff8a8a', lineHeight: 1.5 }}>
                         {exportError}
                     </div>
+                )}
+            </div>
+
+            {/* 收藏库操作 */}
+            <div style={{ background: '#1d2733', border: '1px solid #2f4258', borderRadius: '6px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {collectionEdit ? (
+                    <>
+                        <div style={{ fontSize: '0.82em', color: '#9fc5ff', lineHeight: 1.5 }}>
+                            正在编辑收藏卡「{collectionEdit.title}」。保存时请选择更新原卡或另存为新卡；取消编辑不会改变原收藏。
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <button
+                                type="button"
+                                onClick={handleCollectionUpdate}
+                                disabled={collectionBusy || exportBusy}
+                                style={{ ...btnStyle, background: '#2f6fed', opacity: (collectionBusy || exportBusy) ? 0.6 : 1 }}
+                            >
+                                {collectionBusy ? '保存中…' : '💾 更新原卡'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleCollectionSaveNew}
+                                disabled={collectionBusy || exportBusy}
+                                style={{ ...btnStyle, background: '#7d56d9', opacity: (collectionBusy || exportBusy) ? 0.6 : 1 }}
+                            >
+                                📄 另存为新卡
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onCancelEdit?.()}
+                                disabled={collectionBusy}
+                                style={{ ...btnStyle, gridColumn: 'span 2', background: '#444' }}
+                            >
+                                取消编辑（原收藏保持不变）
+                            </button>
+                        </div>
+                    </>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={handleCollectionAdd}
+                        disabled={collectionBusy || exportBusy}
+                        style={{ ...btnStyle, background: collectionExists ? '#2e7d32' : '#a67c00', opacity: (collectionBusy || exportBusy) ? 0.6 : 1 }}
+                    >
+                        {collectionBusy ? '正在保存到收藏库…' : collectionExists ? '⭐ 更新收藏' : '⭐ 加入收藏'}
+                    </button>
+                )}
+                {collectionMessage && (
+                    <div role="status" style={{ fontSize: '0.8em', color: '#9ad0a0', lineHeight: 1.5 }}>{collectionMessage}</div>
+                )}
+                {collectionError && (
+                    <div role="alert" style={{ fontSize: '0.8em', color: '#ff8a8a', lineHeight: 1.5 }}>{collectionError}</div>
+                )}
+                {!collectionEdit && (
+                    <p style={{ margin: 0, fontSize: '0.74em', color: '#8fa3b8', lineHeight: 1.5 }}>
+                        收藏库保存在本机浏览器（IndexedDB），可在顶部「收藏库」中展览、回编与整库备份。
+                    </p>
                 )}
             </div>
 

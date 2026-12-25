@@ -21,7 +21,7 @@ const cloneJson = (value) => {
     return JSON.parse(JSON.stringify(value));
 };
 
-async function sha256Hex(buffer) {
+export async function sha256Hex(buffer) {
     if (typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function') {
         const digest = await crypto.subtle.digest('SHA-256', buffer);
         return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');

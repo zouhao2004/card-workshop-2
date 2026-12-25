@@ -10,7 +10,7 @@ import {
     getImageMeta,
     sanitizeFileName,
 } from '../config/template';
-import { buildCollectionItem, createAssetRecordFromProject } from './collectionContract';
+import { buildCollectionItem, createAssetRecordFromProject, updateCollectionItem } from './collectionContract';
 
 const SVG_PREFIX = 'data:image/svg+xml;charset=utf-8,';
 const FONT_CSS_CACHE = new WeakMap();
@@ -406,9 +406,18 @@ export function buildProjectFileName(project) {
 
 // 「加入收藏」动作接口（阶段 3 交付；阶段 4 接入 IndexedDB 存储与界面按钮）
 export async function createCollectionItemFromProject(node, project) {
+    const { item } = await createCollectionPayloadFromProject(node, project);
+    return item;
+}
+
+// 生成收藏项与素材记录（阶段 4 写入 IndexedDB 使用）；传入 existingItem 时按「更新原卡」处理
+export async function createCollectionPayloadFromProject(node, project, existingItem = null) {
     if (!node) throw new Error('导出容器不可用，请刷新页面后重试。');
-    if (!project?.cardId) throw new Error('缺少 cardId，请在编辑器中保存工程后再加入收藏。');
+    if (!project?.cardId) throw new Error('缺少 cardId，请保存工程后再加入收藏。');
     const { cover, thumbnail } = await generateCoverAssets(node, project);
     const asset = await createAssetRecordFromProject(project);
-    return buildCollectionItem({ project, cover, thumbnail, asset });
+    const item = existingItem
+        ? updateCollectionItem(existingItem, { project, cover, thumbnail, asset })
+        : buildCollectionItem({ project, cover, thumbnail, asset });
+    return { item, asset };
 }
