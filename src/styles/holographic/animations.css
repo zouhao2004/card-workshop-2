@@ -1,0 +1,125 @@
+/*
+  HOLOGRAPHIC ANIMATIONS
+  Shared keyframes for all holographic effects
+*/
+
+/* Shimmer Effect - Subtle light sweep */
+@keyframes shimmer {
+    0% {
+        background-position: -200% center;
+    }
+
+    100% {
+        background-position: 200% center;
+    }
+}
+
+/* Pulse Effect - Breathing glow */
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 0.6;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Rotate Effect - Slow rotation */
+@keyframes rotate {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+/* Sparkle Flash - Random sparkle appearance */
+@keyframes sparkle-flash {
+
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+/* Gradient Shift - Color spectrum movement */
+@keyframes gradient-shift {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+/* Glare Sweep - Light beam sweep across card */
+@keyframes glare-sweep {
+    0% {
+        transform: translateX(-100%) rotate(45deg);
+        opacity: 0;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateX(200%) rotate(45deg);
+        opacity: 0;
+    }
+}
+
+/* Cosmic Float - Subtle floating motion for stars */
+@keyframes cosmic-float {
+
+    0%,
+    100% {
+        transform: translateY(0px) scale(1);
+    }
+
+    50% {
+        transform: translateY(-5px) scale(1.05);
+    }
+}
+
+/* Radiant Pulse - Pulsing radial glow */
+@keyframes radiant-pulse {
+
+    0%,
+    100% {
+        filter: brightness(0.8) contrast(2);
+    }
+
+    50% {
+        filter: brightness(1.2) contrast(2.5);
+    }
+}
+
+/* Foil Shift - Metallic foil color shift */
+@keyframes foil-shift {
+    0% {
+        filter: hue-rotate(0deg) brightness(1);
+    }
+
+    50% {
+        filter: hue-rotate(30deg) brightness(1.2);
+    }
+
+    100% {
+        filter: hue-rotate(0deg) brightness(1);
+    }
+}

@@ -1,0 +1,206 @@
+/*
+  BASE HOLOGRAPHIC STYLES
+  Adapted from pokemon-cards-css by simeydotme
+  https://github.com/simeydotme/pokemon-cards-css
+*/
+
+:root {
+    /* Card dimensions */
+    --card-aspect: 0.718;
+    --card-radius: 4.55% / 3.5%;
+    --card-edge: hsl(47, 100%, 78%);
+    --card-back: hsl(205, 100%, 25%);
+    --card-glow: hsl(175, 100%, 90%);
+
+    /* Sunpillar colors for holographic effects */
+    --sunpillar-1: hsl(2, 100%, 73%);
+    --sunpillar-2: hsl(53, 100%, 69%);
+    --sunpillar-3: hsl(93, 100%, 69%);
+    --sunpillar-4: hsl(176, 100%, 76%);
+    --sunpillar-5: hsl(228, 100%, 74%);
+    --sunpillar-6: hsl(283, 100%, 73%);
+
+    /* Rainbow spectrum colors */
+    --violet: hsl(283, 100%, 73%);
+    --blue: hsl(228, 100%, 74%);
+    --green: hsl(93, 100%, 69%);
+    --yellow: hsl(53, 100%, 69%);
+    --red: hsl(2, 100%, 73%);
+
+    /* Parallax variables (set by JavaScript) */
+    --mx: 50%;
+    --my: 50%;
+    --pointer-x: 50%;
+    --pointer-y: 50%;
+    --background-x: 50%;
+    --background-y: 50%;
+    --pointer-from-center: 0.5;
+    --pointer-from-top: 0.5;
+    --pointer-from-left: 0.5;
+    --card-opacity: 0.8;
+
+    /* New Effect Textures */
+    --glitter-texture: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/glitter.png");
+    --sparkles-texture: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/sparkles.webp");
+}
+
+/* Type-specific glow colors */
+.card.water {
+    --card-glow: hsl(192, 97%, 60%);
+}
+
+.card.fire {
+    --card-glow: hsl(9, 81%, 59%);
+}
+
+.card.grass {
+    --card-glow: hsl(96, 81%, 65%);
+}
+
+.card.lightning {
+    --card-glow: hsl(54, 87%, 63%);
+}
+
+.card.electric {
+    --card-glow: hsl(54, 87%, 63%);
+}
+
+.card.psychic {
+    --card-glow: hsl(281, 62%, 58%);
+}
+
+.card.fighting {
+    --card-glow: rgb(145, 90, 39);
+}
+
+.card.darkness {
+    --card-glow: hsl(189, 77%, 27%);
+}
+
+.card.dark {
+    --card-glow: hsl(189, 77%, 27%);
+}
+
+.card.metal {
+    --card-glow: hsl(184, 20%, 70%);
+}
+
+.card.dragon {
+    --card-glow: hsl(51, 60%, 35%);
+}
+
+.card.fairy {
+    --card-glow: hsl(323, 100%, 89%);
+}
+
+.card.cosmic {
+    --card-glow: hsl(270, 100%, 70%);
+}
+
+.card.normal {
+    --card-glow: hsl(0, 0%, 80%);
+}
+
+.card.psycho {
+    --card-glow: hsl(330, 100%, 80%);
+}
+
+.card.earth {
+    --card-glow: hsl(36, 100%, 25%);
+}
+
+.card.poison {
+    --card-glow: hsl(144, 100%, 25%);
+}
+
+.card.light {
+    --card-glow: hsl(36, 100%, 83%);
+}
+
+.card.ice {
+    --card-glow: hsl(192, 100%, 79%);
+}
+
+
+/* Shine Layer Base - Improved with subtle Grain/Noise */
+.card__shine {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: var(--card-radius);
+    background: transparent;
+    background-size: cover;
+    background-position: center;
+
+    /* Foil/Grain Texture Overlay */
+    background-image: url("https://res.cloudinary.com/simey/image/upload/Dev/Pokemon/foil.webp");
+    background-blend-mode: soft-light;
+
+    filter: brightness(calc((var(--pointer-from-center) * 0.2) + 0.8)) contrast(2.5) saturate(0.8);
+    mix-blend-mode: color-dodge;
+    opacity: var(--card-opacity);
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.card__shine::before,
+.card__shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--card-radius);
+    pointer-events: none;
+}
+
+/* Glare Layer Base (Refined Glare & Flare) */
+.card__glare {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: var(--card-radius);
+    background-image:
+        /* The Intense Flare */
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+            hsla(0, 0%, 100%, 0.8) 0%,
+            hsla(0, 0%, 100%, 0) 10%),
+        /* The Soft Glare */
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+            hsla(0, 0%, 100%, 0.4) 15%,
+            hsla(0, 0%, 0%, 0.5) 120%);
+    opacity: var(--card-opacity);
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.card__glare::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--card-radius);
+    pointer-events: none;
+}
+
+/* Sparkles Layer (Glitter & Stars) */
+.card__sparkles {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border-radius: var(--card-radius);
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.6;
+    mix-blend-mode: screen;
+
+    /* Combine Glitter and Star textures */
+    background-image:
+        var(--glitter-texture),
+        var(--sparkles-texture);
+    background-size: 25%, 50%;
+    background-position:
+        var(--background-x) var(--background-y),
+        center center;
+    background-blend-mode: color-dodge;
+
+    filter: brightness(1.2) contrast(1.5);
+}

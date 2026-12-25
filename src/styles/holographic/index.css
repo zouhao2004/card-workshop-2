@@ -1,0 +1,18 @@
+/*
+  HOLOGRAPHIC EFFECTS - INDEX
+  Import all holographic effect styles
+  
+  Based on pokemon-cards-css by simeydotme
+  https://github.com/simeydotme/pokemon-cards-css
+*/
+
+@import './animations.css';
+@import './depth-effects.css';
+@import './base.css';
+@import './classic-holo.css';
+@import './radiant-holo.css';
+@import './cosmos-holo.css';
+@import './vstar-holo.css';
+@import './amazing-rare.css';
+@import './vmax-holo.css';
+@import './utilities.css';

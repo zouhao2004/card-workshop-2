@@ -1,0 +1,204 @@
+/*
+  DEPTH EFFECTS
+  3D depth and parallax effects for holographic cards
+*/
+
+/* Enhanced 3D Transform with Depth */
+.card.depth-enhanced {
+    transform-style: preserve-3d;
+    perspective: 1000px;
+}
+
+/* Layered Depth - Different layers move at different speeds */
+.card__depth-layer-1 {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transform: translateZ(10px);
+    pointer-events: none;
+}
+
+.card__depth-layer-2 {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    transform: translateZ(20px);
+    pointer-events: none;
+}
+
+.card__depth-layer-3 {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    transform: translateZ(30px);
+    pointer-events: none;
+}
+
+/* Dynamic Shadow based on tilt */
+.card.depth-shadow {
+    box-shadow:
+        /* Base shadow */
+        0 10px 30px rgba(0, 0, 0, 0.3),
+        /* Depth shadow that moves with card */
+        calc(var(--pointer-from-left, 0.5) * -20px) calc(var(--pointer-from-top, 0.5) * -20px) 40px rgba(0, 0, 0, 0.4),
+        /* Glow shadow */
+        0 0 20px var(--card-glow, rgba(255, 255, 255, 0.3));
+    transition: box-shadow 0.2s ease-out;
+}
+
+/* Parallax effect for shine layers */
+.card__shine.parallax-depth {
+    transform:
+        translateX(calc((var(--pointer-from-left, 0.5) - 0.5) * 20px)) translateY(calc((var(--pointer-from-top, 0.5) - 0.5) * 20px)) translateZ(15px);
+}
+
+.card__glare.parallax-depth {
+    transform:
+        translateX(calc((var(--pointer-from-left, 0.5) - 0.5) * 10px)) translateY(calc((var(--pointer-from-top, 0.5) - 0.5) * 10px)) translateZ(25px);
+}
+
+/* Depth fog - Creates atmospheric depth */
+.card__depth-fog {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+            transparent 0%,
+            rgba(0, 0, 0, 0.1) 50%,
+            rgba(0, 0, 0, 0.3) 100%);
+    mix-blend-mode: multiply;
+    opacity: 0.6;
+}
+
+/* Inner shadow for depth */
+.card__inner-shadow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow:
+        inset 0 0 20px rgba(0, 0, 0, 0.3),
+        inset 0 0 40px rgba(0, 0, 0, 0.2);
+    opacity: 0.5;
+}
+
+/* Depth vignette - Darkens edges */
+.card__depth-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at center,
+            transparent 30%,
+            rgba(0, 0, 0, 0.2) 70%,
+            rgba(0, 0, 0, 0.4) 100%);
+    mix-blend-mode: multiply;
+}
+
+/* Raised elements effect */
+.card__raised-element {
+    transform: translateZ(40px);
+    filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
+}
+
+/* Depth based on distance from center */
+.card__radial-depth {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+            rgba(255, 255, 255, 0.1) 0%,
+            transparent 30%,
+            rgba(0, 0, 0, 0.2) 80%,
+            rgba(0, 0, 0, 0.4) 100%);
+    mix-blend-mode: overlay;
+    opacity: calc(var(--pointer-from-center, 0.5) * 0.8);
+}
+
+/* Atmospheric perspective - Far objects are hazier */
+.card__atmosphere {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+            rgba(135, 206, 235, 0.05) 0%,
+            transparent 30%,
+            transparent 70%,
+            rgba(25, 25, 112, 0.1) 100%);
+    mix-blend-mode: soft-light;
+}
+
+/* Depth layers with different blur amounts */
+.card__depth-blur-near {
+    filter: blur(0px);
+    transform: translateZ(30px);
+}
+
+.card__depth-blur-mid {
+    filter: blur(0.5px);
+    transform: translateZ(15px);
+}
+
+.card__depth-blur-far {
+    filter: blur(1px);
+    transform: translateZ(0px);
+}
+
+/* Enhanced depth for specific rarities */
+.card.cosmos-holo.depth-enhanced .card__shine,
+.card.galaxy-holo.depth-enhanced .card__shine {
+    transform: translateZ(20px);
+}
+
+.card.radiant-holo.depth-enhanced .card__shine {
+    transform: translateZ(15px);
+}
+
+.card.vstar-holo.depth-enhanced .card__shine,
+.card.vmax-holo.depth-enhanced .card__shine {
+    transform: translateZ(25px);
+}
+
+/* Depth animation on hover */
+@keyframes depth-float {
+
+    0%,
+    100% {
+        transform: translateZ(0px);
+    }
+
+    50% {
+        transform: translateZ(10px);
+    }
+}
+
+.card.depth-animated:hover .card__shine {
+    animation: depth-float 2s ease-in-out infinite;
+}
+
+/* Multi-layer depth effect */
+.card.multi-depth .card__shine {
+    box-shadow:
+        0 5px 15px rgba(0, 0, 0, 0.2),
+        0 10px 30px rgba(0, 0, 0, 0.15),
+        0 15px 45px rgba(0, 0, 0, 0.1);
+}
+
+/* Depth based lighting */
+.card__depth-light {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+            rgba(255, 255, 255, 0.3) 0%,
+            rgba(255, 255, 255, 0.1) 20%,
+            transparent 50%);
+    mix-blend-mode: overlay;
+    opacity: calc(var(--pointer-from-center, 0.5) * 0.6 + 0.2);
+}

@@ -1,0 +1,68 @@
+/*
+  AMAZING RARE HOLOGRAPHIC EFFECT
+  Adapted from simeydotme/pokemon-cards-css
+*/
+
+.amazing-rare {
+    --space: 5%;
+    --angle: 133deg;
+}
+
+.amazing-rare .card__shine {
+    background-image:
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+            hsla(150, 20%, 10%, 1) 10%,
+            hsla(177, 22%, 80%, 0.1) 50%,
+            hsla(0, 0%, 95%, .98) 90%);
+    background-size: cover;
+    background-position: center center;
+    background-blend-mode: soft-light;
+    filter: brightness(1) contrast(1) saturate(.9);
+    opacity: 1;
+}
+
+.amazing-rare .card__shine:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+            hsla(50, 20%, 90%, 0.95) 10%,
+            rgba(181, 139, 164, 0.5) 50%,
+            hsl(0, 0%, 0%) 60%);
+    background-size: cover;
+    background-position: center center;
+    background-blend-mode: color-burn;
+    mix-blend-mode: lighten;
+    filter: brightness(1) contrast(1) saturate(1);
+    opacity: 0.5;
+}
+
+.amazing-rare .card__shine:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        repeating-linear-gradient(calc(var(--angle)),
+            #ff0000 calc(var(--space)*1),
+            #00ff00 calc(var(--space)*2),
+            #0000ff calc(var(--space)*3),
+            #ffff00 calc(var(--space)*4),
+            #00ffff calc(var(--space)*5),
+            #ff00ff calc(var(--space)*6),
+            #ff0000 calc(var(--space)*7));
+    background-size: 400% 800%;
+    background-position: calc(50% + (50% - (var(--background-x))) * 3) calc(50% + (50% - (var(--background-y))) * 3);
+    filter: brightness(calc(0.75 - (var(--pointer-from-center) * 0.5))) contrast(1) saturate(1);
+    mix-blend-mode: saturation;
+}
+
+.amazing-rare .card__glare {
+    background-image:
+        radial-gradient(farthest-corner circle at var(--pointer-x) var(--pointer-y),
+            hsla(50, 20%, 90%, 0.45) 0%,
+            hsla(150, 20%, 30%, 0.45) 45%,
+            hsla(0, 0%, 0%, .9) 120%);
+    filter: brightness(.9) contrast(2);
+    mix-blend-mode: hard-light;
+}
